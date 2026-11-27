@@ -1,0 +1,152 @@
+{
+  "SPX": {
+    "modo": "Taxa percentual",
+    "taxa": "0,5",
+    "fee_fixo": "0,00",
+    "empresa": "SPX CONTA DE PAGAMENTO DIGITAIS LTDA.",
+    "cessionario": "JANGADA DIGITAL SECURITIZADORA S/A",
+    "cnpj_cessionario": "48.081.211/0001-22",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "Mentore": {
+    "modo": "Taxa percentual",
+    "taxa": "0,1500",
+    "fee_fixo": "0,00",
+    "empresa": "MENTORE",
+    "cessionario": "MENTORE",
+    "cnpj_cessionario": "32.343.119/0001-53",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "ALCAR": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "CONNTA SOLUCOES",
+    "cessionario": "ALCAR FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS LTDA",
+    "cnpj_cessionario": "59.448.501/0001-88",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "PPR": {
+    "modo": "Fee fixo por operação",
+    "taxa": "00",
+    "fee_fixo": "0,00",
+    "empresa": "PPR/PLR",
+    "cessionario": "VECKTRA SECURITIZADORA S.A.",
+    "cnpj_cessionario": "62.297.937/0001-28",
+    "modo_receita": "TAC integral como Fee (100%)",
+    "base_fee": "TAC"
+  },
+  "TECNOMOTOR": {
+    "modo": "Taxa percentual",
+    "taxa": "100",
+    "fee_fixo": "0,00",
+    "empresa": "TECNOMOTOR",
+    "cessionario": "TECNOMOTOR FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS",
+    "cnpj_cessionario": "44.414.972.0001-06",
+    "modo_receita": "TAC integral como Fee (100%)",
+    "base_fee": "TAC"
+  },
+  "VALORO": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "VALORO",
+    "cessionario": "VALORO SECUTIRIZADORA S.A",
+    "cnpj_cessionario": "53.937.450/0001-71",
+    "modo_receita": "Fee dentro da TAC (split)",
+    "base_fee": "Valor liberado"
+  },
+  "APPCRED": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "App Credito",
+    "cessionario": "APP TECHNOLOGIES SECUTIRIZADORA S/A",
+    "cnpj_cessionario": "44.619.046/0001-69",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "REX": {
+    "modo": "Taxa percentual",
+    "taxa": "0,5",
+    "fee_fixo": "0,00",
+    "empresa": "REX FINANCEIRA",
+    "cessionario": "JANGADA DIGITAL SECURITIZADORA S/A",
+    "cnpj_cessionario": "48.081.211/0001-22",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "TUDDOPAY APTARE": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "TUDDO PAY APTARE - ALPHA",
+    "cessionario": "ALPHA FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS",
+    "cnpj_cessionario": "34.691.300/0001-86",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "ALCAR APTARE": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "TUDDO PAY APTARE - ALCAR",
+    "cessionario": "ALCAR FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS RESPONSABILIDADE LIMITADA",
+    "cnpj_cessionario": "59.448.501/0001-88",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "REALCARD": {
+    "modo": "Taxa percentual",
+    "taxa": "0,6",
+    "fee_fixo": "0,00",
+    "empresa": "RC CARD",
+    "cessionario": "RC CAPITAL SOLUTIONS S/A",
+    "cnpj_cessionario": "51.365.715/0001-89",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "concept": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "CONCEPT",
+    "cessionario": "CONCEPT SECURITIZADORA S.A.",
+    "cnpj_cessionario": "64.688.357/0001-97",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "NIO SAQUE": {
+    "modo": "Taxa percentual",
+    "taxa": "1",
+    "fee_fixo": "0,00",
+    "empresa": "NIO INSTITUICAO DE PAGAMENTO",
+    "cessionario": "PARATII FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS RESPONSABILIDADE LIMITADA",
+    "cnpj_cessionario": "55.328.569/0001-72",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  },
+  "CPR": {
+    "modo": "Taxa percentual",
+    "taxa": "0,40",
+    "fee_fixo": "0,00",
+    "empresa": "SG/CPR",
+    "cessionario": "SG FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS",
+    "cnpj_cessionario": "29.720.582/0001-62",
+    "modo_receita": "TAC integral como Fee (100%)",
+    "base_fee": "TAC"
+  },
+  "MENTORE SEC": {
+    "empresa": "MENTORE SEC",
+    "cessionario": "MENTORE SECURITIZADORA S A",
+    "cnpj_cessionario": "57.050.894/0001-41",
+    "modo": "Taxa percentual",
+    "taxa": "0,1500",
+    "fee_fixo": "0,00",
+    "modo_receita": "Fee por fora (Ágio)",
+    "base_fee": "Valor financiado"
+  }
+}

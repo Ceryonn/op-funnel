@@ -1,0 +1,237 @@
+
+{% extends "base.html" %}
+
+{% block title %}Criar conta | OP-Funnel{% endblock %}
+
+{% block body_class %}auth-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/auth.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="auth-layout">
+
+    <!-- PAINEL INSTITUCIONAL -->
+
+    <section class="auth-brand-panel">
+
+        <a href="/" class="brand-logo">
+            <div class="brand-logo-icon">O</div>
+            <div>
+                <div class="brand-logo-name">OP-Funnel</div>
+                <div class="brand-logo-subtitle">
+                    OPERATIONAL MANAGEMENT PLATFORM
+                </div>
+            </div>
+        </a>
+
+        <div class="brand-content">
+
+            <div class="brand-eyebrow">
+                Join the platform
+            </div>
+
+            <h1 class="brand-title">
+                Your operations,<br>
+                <span>under control.</span>
+            </h1>
+
+            <p class="brand-description">
+                Centralize processos, acompanhe operações e
+                conecte todas as informações em um único ambiente.
+            </p>
+
+        </div>
+
+        <footer class="auth-brand-footer">
+            <span>OP-Funnel © 2026</span>
+            <span>Built for operations.</span>
+        </footer>
+
+    </section>
+
+
+    <!-- PAINEL DE CADASTRO -->
+
+    <section class="auth-form-panel">
+
+        <div class="auth-form-container">
+
+            <a href="/" class="auth-mobile-logo">
+                <div class="brand-logo-icon">O</div>
+                <div class="brand-logo-name">OP-Funnel</div>
+            </a>
+
+            <div class="auth-heading">
+                <h1>Criar sua conta</h1>
+                <p>
+                    Preencha os dados para solicitar seu acesso.
+                </p>
+            </div>
+
+            <div id="authMessage" class="auth-message"
+                 role="alert" aria-live="polite"></div>
+
+
+            <form class="auth-form" id="registerForm">
+
+                <!-- NOME -->
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="name">
+                        Nome completo
+                    </label>
+
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        class="auth-input"
+                        placeholder="Seu nome completo"
+                        autocomplete="name"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- E-MAIL -->
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="email">
+                        E-mail corporativo
+                    </label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="auth-input"
+                        placeholder="seu.email@empresa.com"
+                        autocomplete="email"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- SENHA -->
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="password">
+                        Criar senha
+                    </label>
+
+                    <div class="auth-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="auth-input"
+                            placeholder="Mínimo de 8 caracteres"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="auth-password-toggle"
+                            data-toggle-password="password">
+                            Mostrar
+                        </button>
+
+                    </div>
+
+                    <div class="password-strength">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                </div>
+
+
+                <!-- CONFIRMAR SENHA -->
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="confirmPassword">
+                        Confirmar senha
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        class="auth-input"
+                        placeholder="Digite novamente sua senha"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- TERMOS -->
+
+                <label class="auth-checkbox">
+
+                    <input
+                        type="checkbox"
+                        id="terms"
+                        name="terms"
+                        required
+                    >
+
+                    Concordo com os termos de uso e políticas da plataforma.
+
+                </label>
+
+
+                <!-- ENVIAR -->
+
+                <button type="submit" class="auth-submit">
+                    Solicitar acesso →
+                </button>
+
+            </form>
+
+
+            <div class="auth-divider">OU</div>
+
+
+            <div class="auth-bottom">
+
+                Já possui uma conta?
+
+                <a href="/" class="auth-link">
+                    Fazer login
+                </a>
+
+            </div>
+
+
+            <footer class="auth-footer">
+                Acesso sujeito à aprovação da administração.
+            </footer>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script src="/static/js/auth.js"></script>
+{% endblock %}

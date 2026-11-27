@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+jinja2
+pandas
+openpyxl
+pyotp #autenticator
+pip install pyotp qrcode[pil]
+pip install sqlalchemy "pwdlib[argon2]" python-multipart

@@ -1,0 +1,259 @@
+
+{% extends "base.html" %}
+
+{% block title %}Entrar | OP-Funnel{% endblock %}
+
+{% block body_class %}auth-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="/static/css/auth.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="auth-layout">
+
+    <!-- PAINEL INSTITUCIONAL -->
+
+    <section class="auth-brand-panel">
+
+        <a href="/" class="brand-logo">
+            <div class="brand-logo-icon">O</div>
+
+            <div>
+                <div class="brand-logo-name">OP-Funnel</div>
+                <div class="brand-logo-subtitle">
+                    OPERATIONAL MANAGEMENT PLATFORM
+                </div>
+            </div>
+        </a>
+
+        <div class="brand-content">
+
+            <div class="brand-eyebrow">
+                Operational intelligence
+            </div>
+
+            <h1 class="brand-title">
+                Operations,<br>
+                <span>connected.</span>
+            </h1>
+
+            <p class="brand-description">
+                Um ambiente integrado para conectar operações,
+                gerenciar processos e garantir controle de ponta
+                a ponta.
+            </p>
+
+            <div class="auth-flow">
+
+                <div class="auth-flow-header">
+                    <span class="auth-flow-label">
+                        Operational workflow
+                    </span>
+
+                    <span class="flow-status">
+                        Connected
+                    </span>
+                </div>
+
+                <div class="flow-steps">
+
+                    <div class="flow-step">
+                        <div class="flow-step-icon">⇩</div>
+                        <span class="flow-step-label">Input</span>
+                    </div>
+
+                    <div class="flow-connector"></div>
+
+                    <div class="flow-step">
+                        <div class="flow-step-icon">⇄</div>
+                        <span class="flow-step-label">Process</span>
+                    </div>
+
+                    <div class="flow-connector"></div>
+
+                    <div class="flow-step">
+                        <div class="flow-step-icon">✓</div>
+                        <span class="flow-step-label">Control</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <footer class="auth-brand-footer">
+            <span>OP-Funnel © 2026</span>
+            <span>Built for operations.</span>
+        </footer>
+
+    </section>
+
+
+    <!-- PAINEL DE LOGIN -->
+
+    <section class="auth-form-panel">
+
+        <div class="auth-form-container">
+
+            <!-- LOGO MOBILE -->
+
+            <a href="/" class="auth-mobile-logo">
+                <div class="brand-logo-icon">O</div>
+                <div class="brand-logo-name">OP-Funnel</div>
+            </a>
+
+
+            <div class="auth-heading">
+
+                <h1>Bem-vindo de volta</h1>
+
+                <p>
+                    Entre com suas credenciais para acessar
+                    a plataforma.
+                </p>
+
+            </div>
+
+
+            <div id="authMessage" class="auth-message"></div>
+
+
+            <form class="auth-form" id="loginForm">
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="email">
+                        E-mail corporativo
+                    </label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="auth-input"
+                        placeholder="seu.email@empresa.com"
+                        autocomplete="username"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="password">
+                        Senha
+                    </label>
+
+                    <div class="auth-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="auth-input"
+                            placeholder="Digite sua senha"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="auth-password-toggle"
+                            data-toggle-password="password"
+                        >
+                            Mostrar
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                
+                <!-- AUTENTICAÇÃO DE DOIS FATORES -->
+
+                <div class="auth-input-group">
+
+                    <label class="auth-label" for="code">
+                        Código autenticador (2FA)
+                    </label>
+
+                    <input
+                        type="text"
+                        id="code"
+                        name="code"
+                        class="auth-input"
+                        placeholder="000000"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        maxlength="6"
+                        pattern="[0-9]{6}"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="auth-options">
+
+                    <label class="auth-checkbox">
+                        <input type="checkbox" name="remember">
+                        Manter conectado
+                    </label>
+
+                    <a href="/forgot-password"
+                       class="auth-link">
+                        Esqueceu a senha?
+                    </a>
+
+                </div>
+
+
+                <button type="submit" class="auth-submit">
+                    Entrar na plataforma
+                    <span>→</span>
+                </button>
+
+            </form>
+
+
+            <div class="auth-divider">
+                OU
+            </div>
+
+
+            <div class="auth-bottom">
+
+                Ainda não possui uma conta?
+
+            <a href="/register" class="auth-link">
+                Criar conta
+            </a>
+
+            </div>
+
+
+            <footer class="auth-footer">
+                Acesso restrito a usuários autorizados.
+                <br><br>
+                OP-Funnel · Operational Management Platform
+            </footer>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script src="/static/js/auth.js"></script>
+
+{% endblock %}

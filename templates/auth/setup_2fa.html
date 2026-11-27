@@ -1,0 +1,178 @@
+
+{% extends "base.html" %}
+
+{% block title %}Configurar autenticador | OP-Funnel{% endblock %}
+
+{% block body_class %}auth-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/auth.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="auth-layout">
+
+    <!-- PAINEL INSTITUCIONAL -->
+
+    <section class="auth-brand-panel">
+
+        <a href="/" class="brand-logo">
+            <div class="brand-logo-icon">O</div>
+            <div>
+                <div class="brand-logo-name">OP-Funnel</div>
+                <div class="brand-logo-subtitle">
+                    OPERATIONAL MANAGEMENT PLATFORM
+                </div>
+            </div>
+        </a>
+
+        <div class="brand-content">
+
+            <div class="brand-eyebrow">
+                Account security
+            </div>
+
+            <h1 class="brand-title">
+                Secure your<br>
+                <span>access.</span>
+            </h1>
+
+            <p class="brand-description">
+                Proteja sua conta com autenticação de dois fatores
+                e adicione uma camada extra de segurança à plataforma.
+            </p>
+
+        </div>
+
+        <footer class="auth-brand-footer">
+            <span>OP-Funnel © 2026</span>
+            <span>Built for operations.</span>
+        </footer>
+
+    </section>
+
+
+    <!-- PAINEL DE CONFIGURAÇÃO -->
+
+    <section class="auth-form-panel">
+
+        <div class="auth-form-container">
+
+            <a href="/" class="auth-mobile-logo">
+                <div class="brand-logo-icon">O</div>
+                <div class="brand-logo-name">OP-Funnel</div>
+            </a>
+
+            <div class="auth-heading">
+
+                <h1>Configure seu autenticador</h1>
+
+                <p>
+                    Escaneie o QR Code usando seu aplicativo
+                    autenticador para continuar.
+                </p>
+
+            </div>
+
+            <div id="authMessage"
+                 class="auth-message"
+                 role="alert"
+                 aria-live="polite"></div>
+
+
+            <!-- CARREGAMENTO DO QR CODE -->
+
+            <div id="setupLoading" class="auth-input-group">
+                Carregando seu QR Code...
+            </div>
+
+
+            <!-- QR CODE -->
+
+            <div id="setupContent" hidden>
+
+                <div class="auth-input-group">
+
+                    <div style="text-align:center; margin-bottom:16px;">
+
+                        <img
+                            id="setupQRCode"
+                            alt="QR Code para configurar autenticador"
+                            style="
+                                width:220px;
+                                max-width:100%;
+                                height:auto;
+                                padding:12px;
+                                background:#ffffff;
+                                border-radius:12px;
+                                border:1px solid #e5e7eb;
+                            "
+                        >
+
+                    </div>
+
+                    <p style="text-align:center;">
+                        <strong id="setupEmail"></strong>
+                    </p>
+
+                    <p style="text-align:center; font-size:13px;">
+                        Abra seu aplicativo autenticador,
+                        escolha adicionar uma conta e escaneie
+                        este QR Code.
+                    </p>
+
+                </div>
+
+
+                <!-- CONFIRMAÇÃO -->
+
+                <form class="auth-form" id="setup2FAForm">
+
+                    <div class="auth-input-group">
+
+                        <label class="auth-label" for="setupCode">
+                            Código de verificação
+                        </label>
+
+                        <input
+                            type="text"
+                            id="setupCode"
+                            name="code"
+                            class="auth-input"
+                            placeholder="000000"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            maxlength="6"
+                            pattern="[0-9]{6}"
+                            required
+                        >
+
+                    </div>
+
+                    <button type="submit" class="auth-submit">
+                        Confirmar autenticador →
+                    </button>
+
+                </form>
+
+            </div>
+
+
+            <footer class="auth-footer">
+                Não compartilhe seu código autenticador com ninguém.
+                <br><br>
+                OP-Funnel · Operational Management Platform
+            </footer>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/auth.js"></script>
+{% endblock %}

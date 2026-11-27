@@ -1,0 +1,561 @@
+{% extends "base.html" %}
+
+{% block title %}Títulos | OP-Funnel{% endblock %}
+
+{% block body_class %}page-titulos{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/titulos.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <!-- =====================================
+         SIDEBAR
+    ====================================== -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-header">
+
+            <a href="/home" class="sidebar-logo">
+                <span class="logo-icon">OP</span>
+                <span class="logo-text">OP-Funnel</span>
+            </a>
+
+        </div>
+
+        <!-- VOLTAR AO INÍCIO -->
+
+        <div class="sidebar-home">
+
+            <a href="/home" class="sidebar-link">
+                <span class="sidebar-icon">⌂</span>
+                <span>Início</span>
+            </a>
+
+        </div>
+
+        <!-- NAVEGAÇÃO -->
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+
+                <span class="nav-section-title">
+                    OPERACIONAL
+                </span>
+
+                <a href="/titulos" class="sidebar-link active">
+                    <span class="sidebar-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="sidebar-link">
+                    <span class="sidebar-icon">▥</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="sidebar-link">
+                    <span class="sidebar-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="sidebar-link">
+                    <span class="sidebar-icon">⇧</span>
+                    <span>Input</span>
+                </a>
+
+            </div>
+
+            <div class="nav-section">
+
+                <span class="nav-section-title">
+                    RELATÓRIOS
+                </span>
+
+                <a href="/fechamento" class="sidebar-link">
+                    <span class="sidebar-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="sidebar-link">
+                    <span class="sidebar-icon">▧</span>
+                    <span>Consolidado</span>
+                </a>
+
+            </div>
+
+            <div class="nav-section">
+
+                <span class="nav-section-title">
+                    SISTEMA
+                </span>
+
+                <a href="/configuracoes" class="sidebar-link">
+                    <span class="sidebar-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="sidebar-link">
+                    <span class="sidebar-icon">♙</span>
+                    <span>Admin</span>
+                </a>
+
+                <a href="/logs" class="sidebar-link">
+                    <span class="sidebar-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+
+            </div>
+
+        </nav>
+
+        <!-- RODAPÉ SIDEBAR -->
+
+        <div class="sidebar-footer">
+
+            <div class="sidebar-user">
+
+                <div class="user-avatar">
+                    {{ usuario.nome[:1]|upper if usuario else "U" }}
+                </div>
+
+                <div class="user-info">
+
+                    <strong>
+                        {{ usuario.nome if usuario else "Usuário" }}
+                    </strong>
+
+                    <small>
+                        {{ usuario.nivel if usuario else "" }}
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================
+         CONTEÚDO PRINCIPAL
+    ====================================== -->
+
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button
+                    type="button"
+                    class="sidebar-toggle"
+                    id="sidebarToggle"
+                    aria-label="Abrir menu"
+                >
+                    ☰
+                </button>
+
+                <div class="breadcrumb">
+                    <a href="/home">Início</a>
+                    <span>/</span>
+                    <span>Títulos</span>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <span class="topbar-user">
+                    {{ usuario.nome if usuario else "Usuário" }}
+                </span>
+
+            </div>
+
+        </header>
+
+
+        <!-- =====================================
+             CONTEÚDO DA PÁGINA
+        ====================================== -->
+
+        <section class="page-content">
+
+            <div class="page-heading">
+
+                <div>
+                    <h1>Títulos</h1>
+
+                    <p>
+                        Consulta e visualização de títulos registrados no sistema.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- =================================
+                 FILTROS
+            ================================== -->
+
+            <section class="filtros-container">
+
+                <div class="filtros-header">
+
+                    <div>
+                        <h2>Consulta de títulos</h2>
+
+                        <p>
+                            Utilize os filtros para localizar operações.
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="limparFiltros"
+                        class="btn-limpar"
+                    >
+                        Limpar filtros
+                    </button>
+
+                </div>
+
+
+                <!-- BUSCA -->
+
+                <div class="filtro-busca">
+
+                    <label for="searchTitulos">
+                        Buscar título
+                    </label>
+
+                    <input
+                        type="search"
+                        id="searchTitulos"
+                        placeholder="CPF, CCB ou nome do cliente..."
+                        autocomplete="off"
+                    >
+
+                </div>
+
+
+                <!-- FILTROS PRINCIPAIS -->
+
+                <div class="filtros-grid">
+
+                    <div class="filtro-item">
+
+                        <label for="filtroEmpresa">
+                            Empresa / Operação
+                        </label>
+
+                        <select id="filtroEmpresa">
+
+                            <option value="">
+                                Todas as empresas
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="filtro-item">
+
+                        <label for="filtroCessao">
+                            Cessões
+                        </label>
+
+                        <select
+                            id="filtroCessao"
+                            multiple
+                            size="3"
+                            disabled
+                        >
+                        </select>
+
+                        <small>
+                            Selecione uma ou mais cessões.
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- DATAS -->
+
+                <div class="filtros-datas">
+
+                    <div class="filtro-data-grupo">
+
+                        <h3>Data da solicitação</h3>
+
+                        <div class="filtro-data-grid">
+
+                            <div class="filtro-item">
+
+                                <label for="dataSolicitacaoInicio">
+                                    De
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataSolicitacaoInicio"
+                                >
+
+                            </div>
+
+                            <div class="filtro-item">
+
+                                <label for="dataSolicitacaoFim">
+                                    Até
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataSolicitacaoFim"
+                                >
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="filtro-data-grupo">
+
+                        <h3>Data da cessão</h3>
+
+                        <div class="filtro-data-grid">
+
+                            <div class="filtro-item">
+
+                                <label for="dataCessaoInicio">
+                                    De
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataCessaoInicio"
+                                >
+
+                            </div>
+
+                            <div class="filtro-item">
+
+                                <label for="dataCessaoFim">
+                                    Até
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataCessaoFim"
+                                >
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="filtros-actions">
+
+                    <button
+                        type="button"
+                        id="aplicarFiltros"
+                        class="btn-primary"
+                    >
+                        Aplicar filtros
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 RESULTADOS
+            ================================== -->
+
+            <section class="resultados-container">
+
+                <div class="resultados-header">
+
+                    <div>
+
+                        <h2>Resultados</h2>
+
+                        <p>
+                            <strong id="totalRegistros">0</strong>
+                            títulos encontrados
+                        </p>
+
+                    </div>
+
+                    <div class="resultado-paginacao">
+
+                        <label for="quantidadePorPagina">
+                            Exibir
+                        </label>
+
+                        <select id="quantidadePorPagina">
+
+                            <option value="25">25</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+
+                        </select>
+
+                        <span>por página</span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- LOADING -->
+
+                <div id="loadingTitulos" hidden>
+                    Carregando títulos...
+                </div>
+
+
+                <!-- TABELA -->
+
+                <div class="tabela-wrapper">
+
+                    <table id="tabelaTitulos">
+
+                        <thead>
+
+                            <tr>
+                                <th>Operação / CCB</th>
+                                <th>Cliente</th>
+                                <th>Empresa</th>
+                                <th>Cessão</th>
+                                <th>Data da cessão</th>
+                                <th>Valor da cessão</th>
+                                <th>Ações</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabelaTitulosBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- ESTADO VAZIO -->
+
+                <div id="titulosVazio" hidden>
+
+                    <h3>Nenhum título encontrado</h3>
+
+                    <p>
+                        Não encontramos títulos com os filtros selecionados.
+                    </p>
+
+                </div>
+
+
+                <!-- PAGINAÇÃO -->
+
+                <div class="paginacao">
+
+                    <button
+                        type="button"
+                        id="paginaAnterior"
+                        disabled
+                    >
+                        Anterior
+                    </button>
+
+                    <div class="paginacao-info">
+
+                        Página
+                        <strong id="paginaAtual">1</strong>
+                        de
+                        <strong id="totalPaginas">1</strong>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        id="paginaProxima"
+                        disabled
+                    >
+                        Próxima
+                    </button>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================
+         PAINEL LATERAL DE DETALHES
+    ====================================== -->
+
+    <div
+        class="sidebar-overlay"
+        id="overlayDetalhes"
+    ></div>
+
+    <aside
+        class="detalhes-sidebar"
+        id="detalhesTitulo"
+        aria-label="Detalhes do título"
+    >
+
+        <div class="detalhes-sidebar-header">
+
+            <h2>Detalhes do título</h2>
+
+            <button
+                type="button"
+                id="fecharDetalhes"
+                aria-label="Fechar detalhes"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div id="detalhesTituloConteudo">
+
+            <p>
+                Selecione um título para visualizar seus detalhes.
+            </p>
+
+        </div>
+
+    </aside>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script src="/static/js/titulos.js"></script>
+{% endblock %}

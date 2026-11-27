@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+
+{% block title %}Home | OP-Funnel{% endblock %}
+
+{% block body_class %}home-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <!-- LOGO -->
+        <div class="sidebar-header">
+            <div class="brand-icon">
+                OP
+            </div>
+
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">Operational Platform</span>
+            </div>
+        </div>
+
+        <!-- NAVEGAÇÃO -->
+        <nav class="sidebar-nav">
+
+            <!-- OPERACIONAL -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">OPERACIONAL</span>
+
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="nav-item">
+                    <span class="nav-icon">⇧</span>
+                    <span>Input</span>
+                </a>
+
+            </div>
+
+            <!-- RELATÓRIOS -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">RELATÓRIOS</span>
+
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
+                    <span>Consolidado</span>
+                </a>
+
+            </div>
+
+            <!-- SISTEMA -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">SISTEMA</span>
+
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="nav-item">
+                    <span class="nav-icon">♙</span>
+                    <span>Admin</span>
+                </a>
+
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+
+            </div>
+
+        </nav>
+
+        <!-- USUÁRIO -->
+        <div class="sidebar-footer">
+
+            <div class="user-avatar">
+                {{ user.name[:1]|upper if user and user.name else 'U' }}
+            </div>
+
+            <div class="user-info">
+                <span class="user-name">
+                    {{ user.name if user and user.name else 'Usuário' }}
+                </span>
+
+                <span class="user-role">
+                    {{ user.role if user and user.role else 'Operacional' }}
+                </span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>OP-Funnel</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>Home</strong>
+            </div>
+        </header>
+
+        <section class="page-content">
+
+            <div class="welcome-section">
+
+                <span class="welcome-label">PAINEL OPERACIONAL</span>
+
+                <h1>
+                    Bem-vindo ao OP-Funnel
+                </h1>
+
+                <p>
+                    Acesse os módulos disponíveis pelo menu lateral
+                    para consultar e acompanhar as operações.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/home.js"></script>
+{% endblock %}

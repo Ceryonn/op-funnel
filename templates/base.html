@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#101B2D">
+    <meta name="description"
+          content="OP-Funnel - Operational Management Platform">
+
+    <title>
+        {% block title %}OP-Funnel{% endblock %}
+    </title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml"
+          href="/static/assets/favicon.svg"
+
+    <!-- Tipografia -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <!-- Estilos globais -->
+    <link rel="stylesheet" href="/static/css/base.css">
+
+
+    <!-- Estilos específicos da página -->
+    {% block styles %}{% endblock %}
+
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+    <!-- Conteúdo principal -->
+    <main id="app">
+        
+        {% block content %}
+        {% endblock %}
+        
+    </main>
+        
+    
+    <!-- Scripts globais -->
+    <script src="/static/js/base.js"></script>
+
+    <!-- Scripts específicos da página -->
+    {% block scripts %}{% endblock %}
+
+</body>
+
+</html>
