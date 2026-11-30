@@ -1,7 +1,6 @@
-'''
 import sqlite3
 
-conn = sqlite3.connect("database/historico_cessoes 1.sqlite3")
+conn = sqlite3.connect("database/historico_cessoes 1.db")
 
 try:
     cursor = conn.cursor()
@@ -30,8 +29,8 @@ finally:
     conn.close()
 
 
-'''
 
+'''
 import sqlite3
 
 conn = sqlite3.connect("database/op_funnel.db")
@@ -54,3 +53,49 @@ except Exception as erro:
 
 finally:
     conn.close()
+
+'''
+
+'''
+import sqlite3
+import json
+from pathlib import Path
+from pprint import pprint
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+conn = sqlite3.connect(
+    f"{DB_PATH.as_uri()}?mode=ro",
+    uri=True
+)
+
+conn.row_factory = sqlite3.Row
+
+registros = conn.execute("""
+    SELECT *
+    FROM operacoes
+    ORDER BY rowid
+    LIMIT 5
+""").fetchall()
+
+for i, registro in enumerate(registros, start=1):
+
+    dados = dict(registro)
+
+    if dados.get("dados"):
+        try:
+            dados["dados"] = json.loads(dados["dados"])
+        except json.JSONDecodeError:
+            pass
+
+    print(f"\n{'=' * 60}")
+    print(f"REGISTRO {i}")
+    print("=" * 60)
+
+    pprint(dados, sort_dicts=False, width=120)
+
+conn.close()
+
+'''

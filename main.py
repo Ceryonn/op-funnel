@@ -16,8 +16,8 @@ from app.models import User
 from app import models
 
 # Routers
-from app.routers import auth, titulos
-
+from app.routers import auth, titulos, importacao
+from app.services.historico import criar_tabela_historico
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -25,6 +25,10 @@ app = FastAPI(
     title="OP-Funnel",
     version="v1.0.0"
 )
+
+@app.on_event("startup")
+def iniciar_importacao():
+    criar_tabela_historico()
 
 
 # =========================================
@@ -62,6 +66,9 @@ templates = Jinja2Templates(
 
 app.include_router(auth.router)
 app.include_router(titulos.router)
+app.include_router(importacao.router)
+
+
 
 # =========================================
 # LOGIN

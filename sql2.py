@@ -1,3 +1,4 @@
+'''
 import sqlite3
 
 conn = sqlite3.connect("database/historico_cessoes 1.db")
@@ -17,5 +18,35 @@ print("\nRegistros por empresa:")
 
 for row in cursor.fetchall():
     print(row)
+
+conn.close()
+
+'''
+
+
+import sqlite3
+from pathlib import Path
+
+db_path = Path("database/historico_cessoes 1.db")
+
+conn = sqlite3.connect(db_path)
+cursor = conn.cursor()
+
+cursor.execute("PRAGMA table_info(operacoes)")
+
+for coluna in cursor.fetchall():
+    print(coluna)
+
+print("\nÍndices:")
+cursor.execute("PRAGMA index_list(operacoes)")
+
+for indice in cursor.fetchall():
+    print(indice)
+
+print("\nExemplos:")
+cursor.execute("SELECT * FROM operacoes LIMIT 2")
+
+for registro in cursor.fetchall():
+    print(registro)
 
 conn.close()
