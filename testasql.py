@@ -1,3 +1,4 @@
+'''
 import sqlite3
 
 conn = sqlite3.connect("database/historico_cessoes 1.db")
@@ -28,7 +29,7 @@ try:
 finally:
     conn.close()
 
-
+'''
 
 '''
 import sqlite3
@@ -99,3 +100,28 @@ for i, registro in enumerate(registros, start=1):
 conn.close()
 
 '''
+
+
+import sqlite3
+
+conn = sqlite3.connect("database/op_funnel.db")
+
+try:
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE users
+        SET nivel = ?
+        WHERE email = ?
+    """, ("administrador", "tleao@cartos.com.br"))
+
+    print(f"Registros atualizados: {cursor.rowcount}")
+
+    conn.commit()
+
+except Exception as erro:
+    conn.rollback()
+    print(f"Erro ao atualizar registro: {erro}")
+
+finally:
+    conn.close()

@@ -1,0 +1,663 @@
+
+{% extends "base.html" %}
+
+{% block title %}Importação | OP-Funnel{% endblock %}
+
+{% block body_class %}home-page input-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/input.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <div class="brand-icon">OP</div>
+
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">
+                    Operational Platform
+                </span>
+            </div>
+        </div>
+
+        <!-- NAVEGAÇÃO -->
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+                <span class="nav-section-title">OPERACIONAL</span>
+
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="nav-item active">
+                    <span class="nav-icon">⇧</span>
+                    <span>Importação</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">RELATÓRIOS</span>
+
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
+                    <span>Consolidado</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">SISTEMA</span>
+
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="nav-item">
+                    <span class="nav-icon">♙</span>
+                    <span>Admin</span>
+                </a>
+
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+            </div>
+
+        </nav>
+
+        <!-- USUÁRIO -->
+        <div class="sidebar-footer">
+
+            <div class="user-avatar">
+                {{ user.name[:1]|upper if user and user.name else 'U' }}
+            </div>
+
+            <div class="user-info">
+                <span class="user-name">
+                    {{ user.name if user and user.name else 'Usuário' }}
+                </span>
+
+                <span class="user-role">
+                    {{ user.role if user and user.role else 'Operacional' }}
+                </span>
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>OP-Funnel</span>
+                <span class="breadcrumb-separator">/</span>
+                <span>Operacional</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>Importação</strong>
+            </div>
+        </header>
+
+
+        <!-- CONTEÚDO -->
+        <section class="page-content">
+
+            <div class="input-page-header">
+
+                <div>
+                    <span class="welcome-label">
+                        GESTÃO OPERACIONAL
+                    </span>
+
+                    <h1>Importação de operações</h1>
+
+                    <p>
+                        Importe planilhas, acompanhe o processamento
+                        e consulte o histórico das importações.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- ABAS -->
+            <div class="input-tabs">
+
+                <button
+                    type="button"
+                    class="input-tab active"
+                    data-tab="nova"
+                >
+                    <span>⇧</span>
+                    Nova importação
+                </button>
+
+                <button
+                    type="button"
+                    class="input-tab"
+                    data-tab="historico"
+                >
+                    <span>◷</span>
+                    Histórico
+                </button>
+
+            </div>
+
+
+            <!-- ABA NOVA IMPORTAÇÃO -->
+            <div id="tab-nova" class="input-tab-content active">
+
+                <div class="card import-card">
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Dados da importação</h3>
+                            <p>Informe os dados da operação e selecione a planilha.</p>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+
+                        <form
+                            id="form-importacao"
+                            enctype="multipart/form-data"
+                        >
+
+                        <!-- EMPRESA -->
+                        <div class="form-group">
+
+                            <label
+                                for="empresa"
+                                class="form-label"
+                            >
+                                Empresa
+                            </label>
+
+                            <select
+                                id="empresa"
+                                name="empresa"
+                                class="form-control"
+                                required
+                            >
+                                <option value="">
+                                    Carregando empresas...
+                                </option>
+                            </select>
+
+                        </div>
+
+                        <!-- CESSÃO / DATA -->
+                            <div class="import-form-grid">
+
+                                <div class="form-group">
+                                    <label
+                                        for="cessao"
+                                        class="form-label"
+                                    >
+                                        Identificação da cessão
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        id="cessao"
+                                        name="cessao"
+                                        class="form-control"
+                                        placeholder="Informe a cessão"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label
+                                        for="data_cessao"
+                                        class="form-label"
+                                    >
+                                        Data da cessão
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="data_cessao"
+                                        name="data_cessao"
+                                        class="form-control"
+                                        required
+                                    >
+                                </div>
+
+                            </div>
+
+                            <!-- UPLOAD DA PLANILHA -->
+                            <div class="form-group upload-section">
+
+                                <label class="form-label">
+                                    Planilha para importação
+                                </label>
+
+                                <label
+                                    for="arquivo"
+                                    id="upload-area"
+                                    class="upload-area"
+                                >
+
+                                    <div class="upload-icon">⇧</div>
+
+                                    <div class="upload-text">
+                                        <strong>
+                                            Clique para selecionar sua planilha
+                                        </strong>
+
+                                        <span>
+                                            ou arraste o arquivo até aqui
+                                        </span>
+                                    </div>
+
+                                    <span class="upload-formats">
+                                        Arquivo Excel (.xlsx ou .xls)
+                                    </span>
+
+                                    <input
+                                        type="file"
+                                        id="arquivo"
+                                        name="arquivo"
+                                        accept=".xlsx,.xls"
+                                        hidden
+                                        required
+                                    >
+
+                                </label>
+
+                                <div
+                                    id="arquivo-selecionado"
+                                    class="selected-file hidden"
+                                >
+                                    <div class="selected-file-icon">
+                                        ▤
+                                    </div>
+
+                                    <div class="selected-file-info">
+                                        <strong id="arquivo-nome"></strong>
+                                        <span id="arquivo-tamanho"></span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        id="remover-arquivo"
+                                        class="btn btn-ghost"
+                                        title="Remover arquivo"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+
+                            </div>
+
+
+                            <!-- AÇÃO DE IMPORTAÇÃO -->
+                            <div class="import-actions">
+
+                                <div class="import-hint">
+                                    <span>ⓘ</span>
+                                    Confira os dados antes de iniciar a importação.
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    id="btn-importar"
+                                    class="btn btn-primary"
+                                >
+                                    <span>⇧</span>
+                                    Importar planilha
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+
+                <!-- RESULTADO DA IMPORTAÇÃO -->
+                <div
+                    id="resultado-importacao"
+                    class="card result-card hidden"
+                >
+
+                    <div class="card-header">
+                        <div>
+                            <h3>Resultado da importação</h3>
+                            <p id="resultado-mensagem">
+                                Processamento concluído.
+                            </p>
+                        </div>
+
+                        <span
+                            id="resultado-status"
+                            class="badge badge-success"
+                        >
+                            Concluído
+                        </span>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="result-metrics">
+
+                            <div class="result-metric">
+                                <span class="metric-label">
+                                    Total de registros
+                                </span>
+
+                                <strong id="resultado-total">0</strong>
+                            </div>
+
+                            <div class="result-metric success">
+                                <span class="metric-label">
+                                    Importados
+                                </span>
+
+                                <strong id="resultado-importados">0</strong>
+                            </div>
+
+                            <div class="result-metric warning">
+                                <span class="metric-label">
+                                    Duplicados
+                                </span>
+
+                                <strong id="resultado-duplicados">0</strong>
+                            </div>
+
+                        </div>
+
+                        <div
+                            id="resultado-erros"
+                            class="result-errors hidden"
+                        >
+                            <h4>Ocorrências na importação</h4>
+                            <ul id="lista-erros"></ul>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ABA HISTÓRICO -->
+            <div
+                id="tab-historico"
+                class="input-tab-content hidden"
+            >
+
+                <div class="card history-card">
+
+                    <div class="card-header history-header">
+
+                        <div>
+                            <h3>Histórico de importações</h3>
+
+                            <p>
+                                Consulte as importações realizadas
+                                e seus respectivos resultados.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="btn-atualizar-historico"
+                            class="btn btn-secondary"
+                        >
+                            ↻ Atualizar
+                        </button>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <!-- FILTRO -->
+                        <div class="history-toolbar">
+
+                            <input
+                                type="text"
+                                id="filtro-historico"
+                                class="form-control"
+                                placeholder="Buscar por empresa, operação ou arquivo..."
+                            >
+
+                        </div>
+
+                        <!-- TABELA -->
+                        <div class="table-wrapper">
+
+                            <table class="table history-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Data</th>
+                                        <th>Empresa / Operação</th>
+                                        <th>Cessão</th>
+                                        <th>Arquivo</th>
+                                        <th>Registros</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="historico-tbody">
+
+                                    <tr>
+                                        <td colspan="8" class="text-center">
+                                            Carregando histórico...
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <div
+                            id="historico-vazio"
+                            class="history-empty hidden"
+                        >
+                            <div class="empty-icon">◷</div>
+
+                            <strong>
+                                Nenhuma importação encontrada
+                            </strong>
+
+                            <p>
+                                Quando uma planilha for importada,
+                                ela aparecerá nesta lista.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- MODAL DE DETALHES -->
+<div
+    id="modal-detalhes"
+    class="modal-overlay hidden"
+>
+
+    <div
+        class="modal-container"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-titulo"
+    >
+
+        <div class="modal-header">
+
+            <div>
+                <span class="welcome-label">
+                    HISTÓRICO
+                </span>
+
+                <h3 id="modal-titulo">
+                    Detalhes da importação
+                </h3>
+            </div>
+
+            <button
+                type="button"
+                id="fechar-modal"
+                class="modal-close"
+                aria-label="Fechar"
+            >
+                ✕
+            </button>
+
+        </div>
+
+        <div class="modal-body">
+
+            <div
+                id="modal-loading"
+                class="text-center hidden"
+            >
+                Carregando detalhes...
+            </div>
+
+            <div id="modal-conteudo">
+
+                <div class="detail-grid">
+
+                    <div class="detail-item">
+                        <span>Identificação</span>
+                        <strong id="detalhe-id">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Responsável</span>
+                        <strong id="detalhe-usuario">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Empresa</span>
+                        <strong id="detalhe-empresa">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Operação</span>
+                        <strong id="detalhe-operacao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Cessão</span>
+                        <strong id="detalhe-cessao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Data da cessão</span>
+                        <strong id="detalhe-data-cessao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Total de registros</span>
+                        <strong id="detalhe-total">0</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Importados</span>
+                        <strong id="detalhe-importados">0</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Duplicados</span>
+                        <strong id="detalhe-duplicados">0</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Status</span>
+                        <strong id="detalhe-status">-</strong>
+                    </div>
+
+                    <div class="detail-item detail-full">
+                        <span>Arquivo de origem</span>
+                        <strong id="detalhe-arquivo">-</strong>
+                    </div>
+
+                </div>
+
+                <div
+                    id="detalhe-erros-container"
+                    class="detail-errors hidden"
+                >
+
+                    <h4>Erros e ocorrências</h4>
+
+                    <ul id="detalhe-erros"></ul>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+            <button
+                type="button"
+                id="fechar-modal-footer"
+                class="btn btn-secondary"
+            >
+                Fechar
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script src="/static/js/input.js"></script>
+{% endblock %}

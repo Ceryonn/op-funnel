@@ -1,0 +1,935 @@
+
+/* =========================================
+   OP-FUNNEL — INPUT / IMPORTAÇÃO
+   ========================================= */
+
+
+/* =========================================
+   1. VARIÁVEIS LOCAIS
+   ========================================= */
+
+.input-page {
+    --input-primary: #3B82F6;
+    --input-primary-hover: #2563EB;
+
+    --input-text: #172033;
+    --input-muted: #7B8798;
+
+    --input-border: #E5EAF0;
+    --input-background: #F5F7FA;
+
+    --input-success: #16A36A;
+    --input-warning: #D99B35;
+    --input-danger: #DC5555;
+}
+
+
+/* =========================================
+   2. CABEÇALHO DA PÁGINA
+   ========================================= */
+
+.input-page .input-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30px;
+}
+
+.input-page .input-page-header h1 {
+    margin: 0 0 10px;
+    color: var(--input-text);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+}
+
+.input-page .input-page-header p {
+    color: var(--input-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* =========================================
+   3. ABAS DE NAVEGAÇÃO
+   ========================================= */
+
+.input-tabs {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+
+    margin-bottom: 24px;
+
+    border-bottom: 1px solid var(--input-border);
+}
+
+.input-tab {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+
+    padding: 12px 4px;
+
+    border: none;
+    background: transparent;
+
+    color: #8793A4;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    transition: all 0.2s ease;
+}
+
+.input-tab:hover {
+    color: var(--input-primary);
+}
+
+.input-tab.active {
+    color: var(--input-primary);
+}
+
+.input-tab.active::after {
+    content: "";
+
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+
+    width: 100%;
+    height: 2px;
+
+    background: var(--input-primary);
+    border-radius: 3px 3px 0 0;
+}
+
+.input-tab span {
+    font-size: 17px;
+}
+
+
+/* =========================================
+   4. CONTEÚDO DAS ABAS
+   ========================================= */
+
+.input-tab-content {
+    display: none;
+    animation: inputFadeIn 0.25s ease;
+}
+
+.input-tab-content.active {
+    display: block;
+}
+
+.input-tab-content.hidden {
+    display: none !important;
+}
+
+@keyframes inputFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* =========================================
+   5. CARD DE IMPORTAÇÃO
+   ========================================= */
+
+.import-card {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.import-card .card-header h3,
+.history-card .card-header h3 {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.import-card .card-header p,
+.history-card .card-header p {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--input-muted);
+}
+
+
+/* =========================================
+   6. FORMULÁRIO
+   ========================================= */
+
+.import-card .card-body {
+    padding: 28px;
+}
+
+.import-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 23px;
+}
+
+.import-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.input-page .form-label {
+    color: var(--input-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.input-page .form-control {
+    height: 44px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+
+/* =========================================
+   7. ÁREA DE UPLOAD
+   ========================================= */
+
+.upload-section {
+    gap: 10px;
+}
+
+.upload-area {
+    min-height: 190px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    padding: 25px;
+
+    background: #FAFCFF;
+
+    border: 1px dashed #B8C9DF;
+    border-radius: 12px;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.upload-area:hover,
+.upload-area.dragover {
+    background: #EFF6FF;
+    border-color: var(--input-primary);
+}
+
+.upload-icon {
+    width: 48px;
+    height: 48px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 12px;
+
+    background: #EAF2FF;
+    color: var(--input-primary);
+
+    font-size: 27px;
+    font-weight: 600;
+}
+
+.upload-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+
+    text-align: center;
+}
+
+.upload-text strong {
+    color: #344054;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.upload-text span {
+    color: var(--input-muted);
+    font-size: 12px;
+}
+
+.upload-formats {
+    color: #98A2B3;
+    font-size: 10px;
+}
+
+
+/* =========================================
+   8. ARQUIVO SELECIONADO
+   ========================================= */
+
+.selected-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px 16px;
+
+    background: #F8FAFC;
+    border: 1px solid var(--input-border);
+    border-radius: 9px;
+}
+
+.selected-file-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #EAF2FF;
+    color: var(--input-primary);
+
+    border-radius: 8px;
+    font-size: 20px;
+}
+
+.selected-file-info {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.selected-file-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: var(--input-text);
+    font-size: 12px;
+}
+
+.selected-file-info span {
+    color: var(--input-muted);
+    font-size: 11px;
+}
+
+
+/* =========================================
+   9. AÇÕES DO FORMULÁRIO
+   ========================================= */
+
+.import-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    padding-top: 20px;
+
+    border-top: 1px solid var(--input-border);
+}
+
+.import-hint {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    color: var(--input-muted);
+    font-size: 11px;
+}
+
+.import-hint span {
+    color: var(--input-primary);
+    font-size: 15px;
+}
+
+#btn-importar {
+    min-width: 190px;
+    min-height: 43px;
+}
+
+#btn-importar.loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+
+/* =========================================
+   10. RESPONSIVIDADE PARCIAL
+   ========================================= */
+
+@media (max-width: 768px) {
+
+    .input-page .input-page-header {
+        margin-bottom: 24px;
+    }
+
+    .import-card .card-body {
+        padding: 20px;
+    }
+
+    .import-form-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+}
+
+
+/* =========================================
+   11. RESULTADO DA IMPORTAÇÃO
+   ========================================= */
+
+.result-card {
+    margin-top: 24px;
+    overflow: hidden;
+    animation: inputFadeIn 0.3s ease;
+}
+
+.result-card .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.result-card .card-header h3 {
+    font-size: 16px;
+}
+
+.result-card .card-header p {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.result-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.result-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    padding: 20px;
+
+    background: #F8FAFC;
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+}
+
+.metric-label {
+    color: var(--input-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.result-metric strong {
+    color: var(--input-text);
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.result-metric.success {
+    background: #F0FDF7;
+    border-color: #D1FAE5;
+}
+
+.result-metric.success strong {
+    color: var(--input-success);
+}
+
+.result-metric.warning {
+    background: #FFFBEB;
+    border-color: #FDE7B0;
+}
+
+.result-metric.warning strong {
+    color: #B7791F;
+}
+
+
+/* =========================================
+   12. ERROS DA IMPORTAÇÃO
+   ========================================= */
+
+.result-errors,
+.detail-errors {
+    margin-top: 22px;
+    padding: 18px;
+
+    background: #FFF8F8;
+    border: 1px solid #F5DADA;
+    border-radius: 9px;
+}
+
+.result-errors h4,
+.detail-errors h4 {
+    margin-bottom: 12px;
+
+    color: #B42323;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.result-errors ul,
+.detail-errors ul {
+    padding-left: 20px;
+}
+
+.result-errors li,
+.detail-errors li {
+    margin-bottom: 7px;
+
+    color: #8F3838;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   13. CARD DO HISTÓRICO
+   ========================================= */
+
+.history-card {
+    overflow: hidden;
+}
+
+.history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.history-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 22px;
+}
+
+.history-toolbar .form-control {
+    max-width: 420px;
+}
+
+
+/* =========================================
+   14. TABELA DO HISTÓRICO
+   ========================================= */
+
+.history-table {
+    min-width: 900px;
+}
+
+.history-table th {
+    white-space: nowrap;
+    font-size: 10px;
+}
+
+.history-table td {
+    vertical-align: middle;
+    font-size: 12px;
+}
+
+.history-table td strong {
+    font-weight: 600;
+}
+
+.history-table td .text-muted {
+    display: inline-block;
+    margin-top: 3px;
+}
+
+.history-table td:nth-child(5) {
+    max-width: 190px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-table .badge {
+    white-space: nowrap;
+}
+
+.history-table .btn {
+    padding: 7px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.history-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.table-message {
+    padding: 35px 15px !important;
+    color: var(--input-muted) !important;
+    text-align: center;
+}
+
+
+/* =========================================
+   15. HISTÓRICO VAZIO
+   ========================================= */
+
+.history-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 45px 20px;
+
+    text-align: center;
+}
+
+.empty-icon {
+    width: 52px;
+    height: 52px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 15px;
+
+    border-radius: 50%;
+
+    background: #EFF6FF;
+    color: var(--input-primary);
+
+    font-size: 24px;
+}
+
+.history-empty strong {
+    margin-bottom: 7px;
+
+    color: var(--input-text);
+    font-size: 14px;
+}
+
+.history-empty p {
+    max-width: 330px;
+
+    color: var(--input-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   16. MODAL DE DETALHES
+   ========================================= */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 25px;
+
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+
+    animation: inputFadeIn 0.2s ease;
+}
+
+.modal-container {
+    width: 100%;
+    max-width: 700px;
+    max-height: 90vh;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    background: #FFFFFF;
+    border: 1px solid var(--input-border);
+    border-radius: 14px;
+
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    padding: 23px 26px;
+
+    border-bottom: 1px solid var(--input-border);
+}
+
+.modal-header h3 {
+    margin-top: 5px;
+    font-size: 17px;
+}
+
+.modal-close {
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 7px;
+
+    background: #F1F5F9;
+    color: #64748B;
+
+    font-size: 16px;
+
+    transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+
+/* =========================================
+   17. CONTEÚDO DO MODAL
+   ========================================= */
+
+.modal-body {
+    padding: 25px 26px;
+    overflow-y: auto;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    min-width: 0;
+
+    padding: 14px;
+
+    background: #F8FAFC;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+}
+
+.detail-item span {
+    color: var(--input-muted);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.detail-item strong {
+    overflow-wrap: anywhere;
+
+    color: var(--input-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.detail-full {
+    grid-column: 1 / -1;
+}
+
+
+/* =========================================
+   18. RODAPÉ DO MODAL
+   ========================================= */
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+
+    padding: 16px 26px;
+
+    border-top: 1px solid var(--input-border);
+    background: #FFFFFF;
+}
+
+
+/* =========================================
+   19. FEEDBACK DO FORMULÁRIO
+   ========================================= */
+
+.form-feedback {
+    padding: 12px 15px;
+
+    border-radius: 8px;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.form-feedback.error {
+    color: #B42323;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+}
+
+.form-feedback.success {
+    color: #087A4B;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+}
+
+
+/* =========================================
+   20. ESTADOS DE INTERAÇÃO
+   ========================================= */
+
+.input-page button:focus-visible,
+.input-page a:focus-visible,
+.input-page input:focus-visible,
+.input-page select:focus-visible {
+    outline: 3px solid rgba(59, 130, 246, 0.25);
+    outline-offset: 2px;
+}
+
+.input-page button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   21. RESPONSIVIDADE
+   ========================================= */
+
+@media (max-width: 900px) {
+
+    .result-metrics {
+        gap: 10px;
+    }
+
+    .result-metric {
+        padding: 16px;
+    }
+
+    .result-metric strong {
+        font-size: 23px;
+    }
+
+}
+
+
+@media (max-width: 768px) {
+
+    .input-page .input-page-header h1 {
+        font-size: 23px;
+    }
+
+    .import-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #btn-importar {
+        width: 100%;
+    }
+
+    .result-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .history-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-header button {
+        width: 100%;
+    }
+
+    .history-toolbar .form-control {
+        max-width: none;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-container {
+        max-height: 95vh;
+    }
+
+    .modal-header,
+    .modal-body {
+        padding: 18px;
+    }
+
+    .modal-footer {
+        padding: 14px 18px;
+    }
+
+}
+
+
+@media (max-width: 540px) {
+
+    .input-tabs {
+        gap: 17px;
+    }
+
+    .input-tab {
+        font-size: 12px;
+    }
+
+    .upload-area {
+        min-height: 165px;
+        padding: 18px;
+    }
+
+    .upload-text strong {
+        font-size: 12px;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .detail-full {
+        grid-column: auto;
+    }
+
+    .result-card .card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+}

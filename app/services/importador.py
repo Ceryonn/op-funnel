@@ -2,8 +2,10 @@
 import json
 
 from sqlalchemy import text
-from app.database import engine_historico
 from sqlalchemy.exc import IntegrityError
+
+from app.database import engine_historico
+
 from app.services.historico import (
     registrar_importacao
 )
@@ -12,7 +14,7 @@ from app.services.historico import (
 def buscar_titulos_existentes(conn):
     """
     Recupera UNIQUEID e cessão dos registros existentes.
-    O UNIQUEID será considerado único em todo o histórico.
+    O UNIQUEID é considerado único em todo o histórico.
     """
 
     sql = text("""
@@ -45,7 +47,6 @@ def importar_registros(
     usuario_nome,
     arquivo_origem,
     empresa,
-    operacao_id,
     cessao,
     data_cessao
 ):
@@ -55,8 +56,16 @@ def importar_registros(
     duplicados = 0
     erros = []
 
-    # Evita duplicidade também dentro da própria planilha.
     titulos_processados = {}
+
+    operacoes = sorted({
+        str(registro["operacao_id"]).strip()
+        for registro in registros
+        if registro.get("operacao_id") is not None
+    })
+
+    # Histórico aceita múltiplos códigos no campo TEXT.
+    operacao_historico = ", ".join(operacoes)
 
     status = "concluida"
 
@@ -64,7 +73,6 @@ def importar_registros(
 
         with engine_historico.begin() as conn:
 
-            # Busca os títulos já existentes no histórico.
             titulos_existentes = buscar_titulos_existentes(conn)
 
             for registro in registros:
@@ -75,7 +83,6 @@ def importar_registros(
                     dados["UNIQUEID"]
                 ).strip()
 
-                # Verifica se o título já existe no banco.
                 if unique_id in titulos_existentes:
 
                     cessao_existente = titulos_existentes[unique_id]
@@ -89,7 +96,6 @@ def importar_registros(
 
                     continue
 
-                # Verifica repetição dentro da própria planilha.
                 if unique_id in titulos_processados:
 
                     cessao_existente = titulos_processados[unique_id]
@@ -105,8 +111,6 @@ def importar_registros(
 
                 try:
 
-                    # Savepoint: uma falha individual não derruba
-                    # os demais registros da importação.
                     with conn.begin_nested():
 
                         conn.execute(
@@ -153,7 +157,9 @@ def importar_registros(
 
                     titulos_processados[unique_id] = str(cessao)
 
-
+                    # Evita considerar o mesmo UNIQUEID novamente
+                    # durante a execução desta importação.
+                    titulos_existentes[unique_id] = str(cessao)
 
                 except IntegrityError:
 
@@ -180,20 +186,17 @@ def importar_registros(
 
     except Exception as exc:
 
-        # A transação inteira é revertida em caso de falha
-        # inesperada na gravação.
         importados = 0
         status = "falha"
 
         erros.append(str(exc))
 
-    # Registra a tentativa no histórico.
     historico_id = registrar_importacao(
         usuario_id=usuario_id,
         usuario_nome=usuario_nome,
         arquivo_origem=arquivo_origem,
         empresa=empresa,
-        operacao_id=operacao_id,
+        operacao_id=operacao_historico,
         cessao=cessao,
         data_cessao=data_cessao,
         total_registros=total,

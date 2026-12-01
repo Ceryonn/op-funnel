@@ -51,28 +51,28 @@ def listar_operacoes(
 
     sql = text("""
         SELECT DISTINCT
-            empresa,
-            operacao_id
+            TRIM(empresa) AS empresa
         FROM operacoes
-        ORDER BY empresa, operacao_id
+        WHERE empresa IS NOT NULL
+          AND TRIM(empresa) != ''
+        ORDER BY TRIM(empresa)
     """)
 
     with engine_historico.connect() as conn:
 
         resultado = conn.execute(sql)
 
-        operacoes = [
+        empresas = [
             {
                 "empresa": linha.empresa,
-                "operacao_id": linha.operacao_id,
-                "nome": f"{linha.empresa} - {linha.operacao_id}"
+                "nome": linha.empresa
             }
             for linha in resultado
         ]
 
     return {
-        "total": len(operacoes),
-        "operacoes": operacoes
+        "total": len(empresas),
+        "operacoes": empresas
     }
 
 
@@ -83,7 +83,6 @@ def listar_operacoes(
 @router.post("/upload")
 def upload_planilha(
     empresa: str = Form(...),
-    operacao_id: str = Form(...),
     cessao: str = Form(...),
     data_cessao: date = Form(...),
     arquivo: UploadFile = File(...),
@@ -106,7 +105,6 @@ def upload_planilha(
         registros = preparar_registros(
             df=df,
             empresa=empresa,
-            operacao_id=operacao_id,
             cessao=cessao,
             data_cessao=data_cessao,
             arquivo_origem=arquivo.filename
@@ -119,7 +117,6 @@ def upload_planilha(
             usuario_nome=current_user.nome,
             arquivo_origem=arquivo.filename,
             empresa=empresa,
-            operacao_id=operacao_id,
             cessao=cessao,
             data_cessao=data_cessao
         )

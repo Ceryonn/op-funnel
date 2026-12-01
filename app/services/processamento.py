@@ -9,10 +9,35 @@ from app.services.conversao import (
 )
 
 
+def normalizar_codigo(valor):
+    """
+    Padroniza códigos numéricos sem alterar códigos textuais.
+    Ex.: 500.0 passa a ser 500.
+    """
+
+    if valor is None:
+        return ""
+
+    valor = str(valor).strip()
+
+    if not valor:
+        return ""
+
+    try:
+        numero = float(valor)
+
+        if numero.is_integer():
+            return str(int(numero))
+
+    except (ValueError, TypeError):
+        pass
+
+    return valor
+
+
 def preparar_registros(
     df,
     empresa,
-    operacao_id,
     cessao,
     data_cessao,
     arquivo_origem
@@ -21,13 +46,16 @@ def preparar_registros(
     registros = []
 
     empresa = str(empresa).strip()
-    operacao_id = str(operacao_id).strip()
     cessao = str(cessao).strip()
 
-    if not empresa or not operacao_id or not cessao:
+    if not empresa or not cessao:
         raise ValueError(
-            "Empresa, operação e cessão são obrigatórias."
+            "Empresa e cessão são obrigatórias."
         )
+
+    # =========================================
+    # 1. VALIDAR DATA
+    # =========================================
 
     if isinstance(data_cessao, (datetime, date)):
         data_formatada = data_cessao.strftime("%Y-%m-%d")
@@ -38,6 +66,10 @@ def preparar_registros(
         datetime.strptime(data_formatada, "%Y-%m-%d")
     except ValueError:
         raise ValueError("Data da cessão inválida.")
+
+    # =========================================
+    # 2. VALIDAR COLUNAS
+    # =========================================
 
     obrigatorias = [
         "UNIQUEID",
@@ -65,6 +97,15 @@ def preparar_registros(
             + ", ".join(ausentes)
         )
 
+    if "EMPRESA" not in colunas:
+        raise ValueError(
+            "A planilha não possui a coluna EMPRESA."
+        )
+
+    # =========================================
+    # 3. PROCESSAR REGISTROS
+    # =========================================
+
     for indice, linha in df.iterrows():
 
         dados = {
@@ -72,7 +113,10 @@ def preparar_registros(
             for coluna, valor in linha.items()
         }
 
-        # Validação dos campos obrigatórios
+        # -------------------------------------
+        # Validar campos obrigatórios
+        # -------------------------------------
+
         campos_vazios = [
             campo
             for campo in obrigatorias
@@ -86,19 +130,27 @@ def preparar_registros(
                 + ", ".join(campos_vazios)
             )
 
-        # Validação da operação
-        codigo_planilha = str(
-            dados["COD_OPERACAO"]
-        ).strip()
+        # -------------------------------------
+        # Validar código da operação
+        # -------------------------------------
 
-        if codigo_planilha != operacao_id:
+        codigo_planilha = normalizar_codigo(
+            dados["COD_OPERACAO"]
+        )
+
+        if not codigo_planilha:
             raise ValueError(
-                f"Linha {indice + 2}: operação da planilha "
-                f"({codigo_planilha}) diferente da operação "
-                f"selecionada ({operacao_id})."
+                f"Linha {indice + 2}: código da operação inválido."
             )
 
-        # A empresa selecionada também deve corresponder
+        # IMPORTANTE:
+        # Não exigimos que a operação já exista no banco.
+        # Operações novas podem ser importadas normalmente.
+
+        # -------------------------------------
+        # Validar empresa
+        # -------------------------------------
+
         empresa_planilha = str(
             dados.get("EMPRESA", "")
         ).strip()
@@ -110,7 +162,10 @@ def preparar_registros(
                 f"selecionada ({empresa})."
             )
 
-        # Valores financeiros em centavos
+        # -------------------------------------
+        # Validar valores financeiros
+        # -------------------------------------
+
         valor_cessao = converter_centavos(
             dados["TOTAL_DO_EMPRESTIMO"]
         )
@@ -132,7 +187,10 @@ def preparar_registros(
                 f"Linha {indice + 2}: valores financeiros negativos."
             )
 
-        # Campos complementares temporariamente zerados
+        # -------------------------------------
+        # Complementar dados
+        # -------------------------------------
+
         dados.update({
             "AGIO": 0,
             "CUSTO_BANCARIZACAO_TC": 0,
@@ -143,23 +201,30 @@ def preparar_registros(
             "NUM_CESSAO": cessao
         })
 
-        # Chave histórica
+        # -------------------------------------
+        # Gerar chave histórica
+        # -------------------------------------
+
         chave = json.dumps(
             [
                 data_formatada,
                 cessao,
                 empresa.upper(),
-                operacao_id
+                codigo_planilha
             ],
             ensure_ascii=False
         )
+
+        # -------------------------------------
+        # Montar registro
+        # -------------------------------------
 
         registro = {
             "chave": chave,
             "data_cessao": data_formatada,
             "cessao": cessao,
             "empresa": empresa,
-            "operacao_id": operacao_id,
+            "operacao_id": codigo_planilha,
             "valor_cessao": valor_cessao,
             "valor_liberado": valor_liberado,
             "tac": tac,
