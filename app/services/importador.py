@@ -11,11 +11,34 @@ from app.services.historico import (
 )
 
 
+
+def identificar_titulo(dados):
+
+    dados = {
+        str(chave).upper(): valor
+        for chave, valor in dados.items()
+    }
+
+    layout = dados.get("LAYOUT_ORIGEM")
+
+    if layout == "novo" or dados.get("UNIQUEID") is not None:
+        identificador = dados.get(
+            "IDENTIFICADOR_IMPORTACAO",
+            dados.get("UNIQUEID")
+        )
+        return ("novo", str(identificador).strip()) if identificador else None
+
+    if layout == "legado" or dados.get("CODIGO_DA_OPERACAO") is not None:
+        identificador = dados.get(
+            "IDENTIFICADOR_IMPORTACAO",
+            dados.get("CODIGO_DA_OPERACAO")
+        )
+        return ("legado", str(identificador).strip()) if identificador else None
+
+    return None
+
+
 def buscar_titulos_existentes(conn):
-    """
-    Recupera UNIQUEID e cessão dos registros existentes.
-    O UNIQUEID é considerado único em todo o histórico.
-    """
 
     sql = text("""
         SELECT cessao, dados
@@ -27,13 +50,14 @@ def buscar_titulos_existentes(conn):
     existentes = {}
 
     for linha in resultado:
+
         try:
             dados = json.loads(linha.dados)
 
-            unique_id = dados.get("UNIQUEID")
+            identificador = identificar_titulo(dados)
 
-            if unique_id is not None:
-                existentes[str(unique_id).strip()] = str(linha.cessao)
+            if identificador:
+                existentes[identificador] = str(linha.cessao)
 
         except (ValueError, TypeError, AttributeError):
             continue
@@ -75,42 +99,45 @@ def importar_registros(
 
             titulos_existentes = buscar_titulos_existentes(conn)
 
+
             for registro in registros:
 
                 dados = json.loads(registro["dados"])
 
-                unique_id = str(
-                    dados["UNIQUEID"]
-                ).strip()
+                identificador = identificar_titulo(dados)
 
-                if unique_id in titulos_existentes:
+                if not identificador:
+                    raise ValueError(
+                        "Não foi possível identificar o título."
+                    )
 
-                    cessao_existente = titulos_existentes[unique_id]
+                if identificador in titulos_existentes:
+
+                    cessao_existente = titulos_existentes[identificador]
 
                     duplicados += 1
 
                     erros.append(
-                        f"Título {unique_id} já está presente "
+                        f"Título {identificador[1]} já está presente "
                         f"na cessão {cessao_existente}."
                     )
 
                     continue
 
-                if unique_id in titulos_processados:
+                if identificador in titulos_processados:
 
-                    cessao_existente = titulos_processados[unique_id]
+                    cessao_existente = titulos_processados[identificador]
 
                     duplicados += 1
 
                     erros.append(
-                        f"Título {unique_id} duplicado na planilha. "
+                        f"Título {identificador[1]} duplicado na planilha. "
                         f"Primeira ocorrência na cessão {cessao_existente}."
                     )
 
                     continue
 
                 try:
-
                     with conn.begin_nested():
 
                         conn.execute(
@@ -155,11 +182,8 @@ def importar_registros(
 
                     importados += 1
 
-                    titulos_processados[unique_id] = str(cessao)
-
-                    # Evita considerar o mesmo UNIQUEID novamente
-                    # durante a execução desta importação.
-                    titulos_existentes[unique_id] = str(cessao)
+                    titulos_processados[identificador] = str(cessao)
+                    titulos_existentes[identificador] = str(cessao)
 
                 except IntegrityError:
 
@@ -176,13 +200,14 @@ def importar_registros(
                         duplicados += 1
 
                         erros.append(
-                            f"Título {unique_id} já está presente "
+                            f"Título {identificador[1]} já está presente "
                             f"na cessão {existente.cessao}."
                         )
 
                         continue
 
                     raise
+
 
     except Exception as exc:
 

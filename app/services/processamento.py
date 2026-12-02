@@ -10,10 +10,6 @@ from app.services.conversao import (
 
 
 def normalizar_codigo(valor):
-    """
-    Padroniza códigos numéricos sem alterar códigos textuais.
-    Ex.: 500.0 passa a ser 500.
-    """
 
     if valor is None:
         return ""
@@ -45,17 +41,16 @@ def preparar_registros(
 
     registros = []
 
+    layout = df.attrs.get("layout")
+
+    if layout not in ("novo", "legado"):
+        raise ValueError("Layout da planilha não identificado.")
+
     empresa = str(empresa).strip()
     cessao = str(cessao).strip()
 
     if not empresa or not cessao:
-        raise ValueError(
-            "Empresa e cessão são obrigatórias."
-        )
-
-    # =========================================
-    # 1. VALIDAR DATA
-    # =========================================
+        raise ValueError("Empresa e cessão são obrigatórias.")
 
     if isinstance(data_cessao, (datetime, date)):
         data_formatada = data_cessao.strftime("%Y-%m-%d")
@@ -67,45 +62,6 @@ def preparar_registros(
     except ValueError:
         raise ValueError("Data da cessão inválida.")
 
-    # =========================================
-    # 2. VALIDAR COLUNAS
-    # =========================================
-
-    obrigatorias = [
-        "UNIQUEID",
-        "COD_OPERACAO",
-        "TOTAL_DO_EMPRESTIMO",
-        "VALOR_LIBERADO",
-        "TAC",
-        "IOF"
-    ]
-
-    colunas = {
-        str(coluna).strip().upper()
-        for coluna in df.columns
-    }
-
-    ausentes = [
-        coluna
-        for coluna in obrigatorias
-        if coluna not in colunas
-    ]
-
-    if ausentes:
-        raise ValueError(
-            "Colunas obrigatórias ausentes: "
-            + ", ".join(ausentes)
-        )
-
-    if "EMPRESA" not in colunas:
-        raise ValueError(
-            "A planilha não possui a coluna EMPRESA."
-        )
-
-    # =========================================
-    # 3. PROCESSAR REGISTROS
-    # =========================================
-
     for indice, linha in df.iterrows():
 
         dados = {
@@ -113,13 +69,30 @@ def preparar_registros(
             for coluna, valor in linha.items()
         }
 
-        # -------------------------------------
-        # Validar campos obrigatórios
-        # -------------------------------------
+        if layout == "novo":
+            identificador = dados.get("UNIQUEID")
+            codigo_operacao = dados.get("COD_OPERACAO")
+
+        else:
+            valor = dados.get("CODIGO_DA_OPERACAO") or dados.get("CODIGO_DA_OPERACAO")
+            identificador = valor
+            codigo_operacao = valor
+            
+
+        if identificador is None or str(identificador).strip() == "":
+            raise ValueError(
+                f"Linha {indice + 2}: identificador não informado."
+            )
+
+        obrigatorias = [
+            "TOTAL_DO_EMPRESTIMO",
+            "VALOR_LIBERADO",
+            "TAC",
+            "IOF"
+        ]
 
         campos_vazios = [
-            campo
-            for campo in obrigatorias
+            campo for campo in obrigatorias
             if dados.get(campo) is None
             or str(dados.get(campo)).strip() == ""
         ]
@@ -130,41 +103,13 @@ def preparar_registros(
                 + ", ".join(campos_vazios)
             )
 
-        # -------------------------------------
-        # Validar código da operação
-        # -------------------------------------
-
-        codigo_planilha = normalizar_codigo(
-            dados["COD_OPERACAO"]
-        )
+        codigo_planilha = normalizar_codigo(codigo_operacao)
 
         if not codigo_planilha:
             raise ValueError(
                 f"Linha {indice + 2}: código da operação inválido."
             )
 
-        # IMPORTANTE:
-        # Não exigimos que a operação já exista no banco.
-        # Operações novas podem ser importadas normalmente.
-
-        # -------------------------------------
-        # Validar empresa
-        # -------------------------------------
-
-        empresa_planilha = str(
-            dados.get("EMPRESA", "")
-        ).strip()
-
-        if empresa_planilha.casefold() != empresa.casefold():
-            raise ValueError(
-                f"Linha {indice + 2}: empresa da planilha "
-                f"({empresa_planilha}) diferente da empresa "
-                f"selecionada ({empresa})."
-            )
-
-        # -------------------------------------
-        # Validar valores financeiros
-        # -------------------------------------
 
         valor_cessao = converter_centavos(
             dados["TOTAL_DO_EMPRESTIMO"]
@@ -174,24 +119,17 @@ def preparar_registros(
             dados["VALOR_LIBERADO"]
         )
 
-        tac = converter_centavos(
-            dados["TAC"]
-        )
-
-        iof = converter_centavos(
-            dados["IOF"]
-        )
+        tac = converter_centavos(dados["TAC"])
+        iof = converter_centavos(dados["IOF"])
 
         if valor_cessao < 0 or valor_liberado < 0:
             raise ValueError(
                 f"Linha {indice + 2}: valores financeiros negativos."
             )
 
-        # -------------------------------------
-        # Complementar dados
-        # -------------------------------------
-
         dados.update({
+            "IDENTIFICADOR_IMPORTACAO": str(identificador).strip(),
+            "LAYOUT_ORIGEM": layout,
             "AGIO": 0,
             "CUSTO_BANCARIZACAO_TC": 0,
             "FEE_CARTOS": 0,
@@ -200,10 +138,6 @@ def preparar_registros(
             "DATA_CESSAO": f"{data_formatada}T00:00:00",
             "NUM_CESSAO": cessao
         })
-
-        # -------------------------------------
-        # Gerar chave histórica
-        # -------------------------------------
 
         chave = json.dumps(
             [
@@ -214,10 +148,6 @@ def preparar_registros(
             ],
             ensure_ascii=False
         )
-
-        # -------------------------------------
-        # Montar registro
-        # -------------------------------------
 
         registro = {
             "chave": chave,
@@ -232,10 +162,7 @@ def preparar_registros(
             "fee": 0,
             "custo": 0,
             "agio": 0,
-            "dados": json.dumps(
-                dados,
-                ensure_ascii=False
-            ),
+            "dados": json.dumps(dados, ensure_ascii=False),
             "arquivo_origem": arquivo_origem,
             "importado_em": datetime.now().isoformat()
         }

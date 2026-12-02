@@ -3,7 +3,7 @@ import pandas as pd
 import io
 
 
-COLUNAS_OBRIGATORIAS = [
+COLUNAS_NOVO = {
     "UNIQUEID",
     "COD_OPERACAO",
     "CREDOR",
@@ -11,17 +11,24 @@ COLUNAS_OBRIGATORIAS = [
     "NOME_TITULAR_CONTA",
     "VALOR_LIBERADO",
     "EMPRESA"
-]
+}
+
+COLUNAS_LEGADO = {
+    "CODIGO_DA_OPERACAO",
+    "CREDOR",
+    "DOCUMENTO",
+    "NOME_DO_TITULAR_DA_CONTA",
+    "VALOR_LIBERADO",
+    "EMPRESA"
+}
 
 
 def ler_planilha(arquivo):
 
     nome = arquivo.filename.lower()
-
     conteudo = arquivo.file.read()
 
     if nome.endswith(".xlsx"):
-
         df = pd.read_excel(
             io.BytesIO(conteudo),
             dtype=object,
@@ -29,7 +36,6 @@ def ler_planilha(arquivo):
         )
 
     elif nome.endswith(".csv"):
-
         df = pd.read_csv(
             io.BytesIO(conteudo),
             dtype=object,
@@ -55,16 +61,18 @@ def ler_planilha(arquivo):
             "A planilha possui colunas duplicadas."
         )
 
-    ausentes = [
-        coluna
-        for coluna in COLUNAS_OBRIGATORIAS
-        if coluna not in df.columns
-    ]
+    colunas = set(df.columns)
 
-    if ausentes:
+    if COLUNAS_NOVO.issubset(colunas):
+        df.attrs["layout"] = "novo"
+
+    elif COLUNAS_LEGADO.issubset(colunas):
+        df.attrs["layout"] = "legado"
+
+    else:
         raise ValueError(
-            "Colunas obrigatórias ausentes: "
-            + ", ".join(ausentes)
+            "Layout não reconhecido. "
+            "A planilha não corresponde ao modelo novo nem ao legado."
         )
 
     return df
