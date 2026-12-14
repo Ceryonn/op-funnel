@@ -1,9 +1,4 @@
 
-/* =========================================================
-   OP-FUNNEL — TÍTULOS
-   BLOCO 1/2 — ESTADO, ELEMENTOS E FILTROS
-========================================================= */
-
 document.addEventListener("DOMContentLoaded", () => {
 
     "use strict";
@@ -623,11 +618,6 @@ document.addEventListener("DOMContentLoaded", () => {
             elements.cessao.disabled = cessoes.length === 0;
 
     }
-
-    // =====================================================
-    // FIM DO BLOCO 1
-    // CONTINUE COM O BLOCO 2 ABAIXO
-    // =====================================================
 
 
     // =====================================================

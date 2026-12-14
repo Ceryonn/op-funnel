@@ -16,7 +16,7 @@ from app.models import User
 from app import models
 
 # Routers
-from app.routers import auth, titulos, importacao
+from app.routers import auth, titulos, importacao, cessoes
 from app.services.historico import criar_tabela_historico
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ templates = Jinja2Templates(
 app.include_router(auth.router)
 app.include_router(titulos.router)
 app.include_router(importacao.router)
-
+app.include_router(cessoes.router)
 
 
 # =========================================
@@ -181,9 +181,9 @@ async def homepage(request: Request):
 
     return templates.TemplateResponse(
         request=request,
-        name="yup.html",
+        name="cessoes.html",
         context={
-            "titulo": "Entrar",
+            "titulo": "Visualizar por Cessão",
             "versao": "1.0.0"
         }
     )

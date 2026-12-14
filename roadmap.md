@@ -405,3 +405,45 @@ Princípio central do projeto: nenhuma operação ou movimentação deverá desa
 
 Status do projeto: Planejamento inicial
 Próxima etapa: Definição da modelagem do banco de dados e implementação da estrutura inicial do FastAPI.
+
+
+
+
+
+
+
+
+Feito:
+
+30/11 - 
+Funcionalidade para busca de títulos contemplando itens do módulo 03. 
+Funcionalidade para que time operacional possa subir próprios clientes no banco
+
+02/12 - 
+
+Funcionalidade de imput agora permite planilhas do legado e entende conceito padrão
+Logs criados com erros. Não permite duplicado, se tiver erro ou inconsistência não sobe caso isolado e avisa no log o problema que deu.
+
+
+Pró:
+
+
+• Ajustar relatório para pegar o do legado
+∟ Feito em 02/12 e testes funcionaram em 2 modelos > leiaute cass e leiaute legado
+
+
+• Visualização por cessão
+
+• Consolidado geral
+• Recolhimento IOF
+  ∟ Decêndio 
+• Dashboard de operação
+• Controle de cancelados
+*• Controle de 3044
+*• Controle de estoque
+  ∟ Esses dois criar algo como no banco: saida_ok, entrasda_ok
+• Definir o que vou criar e como vai ficar  
+• Tela de admin
+• Tela de logs
+• Poder baixar relatórios de títulos
+
