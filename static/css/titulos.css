@@ -678,3 +678,138 @@
 body.sidebar-open {
     overflow: hidden;
 }
+
+
+
+
+/* =====================================================
+   BUSCA MÚLTIPLA
+===================================================== */
+
+.filtro-ajuda {
+    display: block;
+    margin-top: 7px;
+    color: #929DAC;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =====================================================
+   AÇÕES DE EXPORTAÇÃO
+===================================================== */
+
+.exportacao-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.exportacao-acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.btn-exportar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: #18794E;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-exportar:hover:not(:disabled) {
+    background: #12613E;
+}
+
+.btn-exportar:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-exportar-secundario {
+    background: #245B96;
+}
+
+.btn-exportar-secundario:hover:not(:disabled) {
+    background: #194777;
+}
+
+/* =====================================================
+   CONTADOR DE SELECIONADOS
+===================================================== */
+
+#contadorSelecionados {
+    color: #647186;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* =====================================================
+   CHECKBOXES DA TABELA
+===================================================== */
+
+#tabelaTitulos th.coluna-selecao,
+#tabelaTitulos td.coluna-selecao {
+    width: 42px;
+    min-width: 42px;
+    text-align: center;
+    padding: 10px 8px;
+}
+
+.checkbox-titulo,
+#selecionarTodosTitulos {
+    width: 16px;
+    height: 16px;
+    accent-color: #245B96;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.checkbox-titulo:focus-visible,
+#selecionarTodosTitulos:focus-visible {
+    outline: 2px solid #3978C6;
+    outline-offset: 3px;
+}
+
+/* =====================================================
+   BOTÕES DESABILITADOS
+===================================================== */
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   RESPONSIVIDADE DA EXPORTAÇÃO
+===================================================== */
+
+@media (max-width: 600px) {
+
+    .exportacao-container {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .exportacao-acoes {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .btn-exportar {
+        width: 100%;
+    }
+
+}

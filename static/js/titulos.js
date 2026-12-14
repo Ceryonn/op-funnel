@@ -8,9 +8,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     const API_URL = "/api/titulos";
+    const API_EXPORT_URL = "/api/titulos/exportar";
 
     const DEFAULT_PAGE_SIZE = 50;
-
     const DEBOUNCE_DELAY = 350;
 
     // =====================================================
@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     const elements = {
+
         search: document.getElementById("searchTitulos"),
 
         empresa: document.getElementById("filtroEmpresa"),
@@ -40,22 +41,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
         tabelaBody: document.getElementById("tabelaTitulosBody"),
 
-        totalRegistros: document.getElementById("totalRegistros"),
+        selecionarTodos:
+            document.getElementById("selecionarTodosTitulos"),
+
+        totalRegistros:
+            document.getElementById("totalRegistros"),
 
         seletorQuantidade:
             document.getElementById("quantidadePorPagina"),
 
-        paginaAtual: document.getElementById("paginaAtual"),
+        paginaAtual:
+            document.getElementById("paginaAtual"),
 
-        totalPaginas: document.getElementById("totalPaginas"),
+        totalPaginas:
+            document.getElementById("totalPaginas"),
 
-        btnAnterior: document.getElementById("paginaAnterior"),
+        btnAnterior:
+            document.getElementById("paginaAnterior"),
 
-        btnProxima: document.getElementById("paginaProxima"),
+        btnProxima:
+            document.getElementById("paginaProxima"),
 
-        btnLimpar: document.getElementById("limparFiltros"),
+        btnLimpar:
+            document.getElementById("limparFiltros"),
 
-        sidebar: document.getElementById("detalhesTitulo"),
+        btnAplicar:
+            document.getElementById("aplicarFiltros"),
+
+        btnExportar:
+            document.getElementById("exportarTitulos"),
+
+        btnExportarSelecionados:
+            document.getElementById("exportarSelecionados"),
+
+        contadorSelecionados:
+            document.getElementById("contadorSelecionados"),
+
+        sidebar:
+            document.getElementById("detalhesTitulo"),
 
         sidebarConteudo:
             document.getElementById("detalhesTituloConteudo"),
@@ -63,14 +86,15 @@ document.addEventListener("DOMContentLoaded", () => {
         sidebarFechar:
             document.getElementById("fecharDetalhes"),
 
-        overlay: document.getElementById("overlayDetalhes"),
+        overlay:
+            document.getElementById("overlayDetalhes"),
 
-        loading: document.getElementById("loadingTitulos"),
+        loading:
+            document.getElementById("loadingTitulos"),
 
-        empty: document.getElementById("titulosVazio"),
+        empty:
+            document.getElementById("titulosVazio")
 
-        btnAplicar:
-            document.getElementById("aplicarFiltros")
     };
 
     // =====================================================
@@ -78,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     const state = {
+
         page: 1,
 
         pageSize: DEFAULT_PAGE_SIZE,
@@ -104,13 +129,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         operacoesDisponiveis: [],
 
-        cessõesDisponiveis: [],
+        cessoesDisponiveis: [],
 
         titulos: [],
 
         tituloSelecionado: null,
 
+        // Mantém seleção entre páginas.
+        titulosSelecionados: new Set(),
+
         debounceTimer: null
+
     };
 
     // =====================================================
@@ -199,6 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function requisicao(url, opcoes = {}) {
 
         const resposta = await fetch(url, {
+
             credentials: "same-origin",
 
             headers: {
@@ -207,20 +237,28 @@ document.addEventListener("DOMContentLoaded", () => {
             },
 
             ...opcoes
+
         });
 
         if (resposta.status === 401) {
+
             window.location.href = "/";
+
             throw new Error("Sessão expirada.");
+
         }
 
         if (!resposta.ok) {
 
-            let mensagem = "Erro ao comunicar com o servidor.";
+            let mensagem =
+                "Erro ao comunicar com o servidor.";
 
             try {
+
                 const erro = await resposta.json();
+
                 mensagem = erro.detail || mensagem;
+
             } catch (_) {}
 
             throw new Error(mensagem);
@@ -235,13 +273,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // CONSTRUÇÃO DOS FILTROS
     // =====================================================
 
-    function obterFiltros() {
+    function obterFiltros(incluirPaginacao = true) {
 
-        return {
-            busca: normalizarCPF(state.search)
-                .length >= 11
-                ? normalizarCPF(state.search)
-                : state.search.trim(),
+        const filtros = {
+
+            busca: state.search.trim(),
 
             empresa: state.empresa,
 
@@ -257,18 +293,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 state.dataCessaoInicio,
 
             data_cessao_fim:
-                state.dataCessaoFim,
+                state.dataCessaoFim
 
-            pagina: state.page,
-
-            limite: state.pageSize
         };
+
+        if (incluirPaginacao) {
+
+            filtros.pagina = state.page;
+
+            filtros.limite = state.pageSize;
+
+        }
+
+        return filtros;
 
     }
 
-    function construirQuery() {
+    function construirQuery(incluirPaginacao = true) {
 
-        const filtros = obterFiltros();
+        const filtros = obterFiltros(incluirPaginacao);
 
         const params = new URLSearchParams();
 
@@ -296,768 +339,858 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-    // =====================================================
-    // CARREGAMENTO DOS TÍTULOS
-    // =====================================================
 
-    async function carregarTitulos() {
+// =====================================================
+// CARREGAMENTO DOS TÍTULOS
+// =====================================================
 
-        if (state.loading) return;
+async function carregarTitulos() {
 
-        exibirLoading(true);
+    if (state.loading) return;
 
-        exibirVazio(false);
+    exibirLoading(true);
+    exibirVazio(false);
 
-        try {
+    try {
 
-            const query = construirQuery();
+        const query = construirQuery();
 
-            const dados = await requisicao(
-                `${API_URL}?${query}`
-            );
+        const dados = await requisicao(
+            `${API_URL}?${query}`
+        );
 
-            state.titulos = dados.resultados || [];
+        state.titulos = dados.resultados || [];
 
-            state.total = dados.total || 0;
+        state.total = dados.total || 0;
 
-            state.page = dados.pagina || 1;
+        state.page = dados.pagina || 1;
 
-            state.pageSize = dados.limite || DEFAULT_PAGE_SIZE;
+        state.pageSize = dados.limite || DEFAULT_PAGE_SIZE;
 
-            state.totalPages = dados.total_paginas || 0;
+        state.totalPages = dados.total_paginas || 0;
 
+        renderizarTabela();
 
-            renderizarTabela();
+        atualizarPaginacao();
 
-            atualizarPaginacao();
+        atualizarContador();
 
-            atualizarContador();
+        atualizarSelecao();
 
-            exibirVazio(state.titulos.length === 0);
+        exibirVazio(state.titulos.length === 0);
 
-        } catch (erro) {
+    } catch (erro) {
 
-            console.error("Erro ao carregar títulos:", erro);
+        console.error("Erro ao carregar títulos:", erro);
 
-            notificar(erro.message, "error");
+        notificar(erro.message, "error");
 
-        } finally {
+    } finally {
 
-            exibirLoading(false);
-
-        }
-
-    }
-
-    // =====================================================
-    // RENDERIZAÇÃO DA TABELA
-    // =====================================================
-
-    function renderizarTabela() {
-
-        if (!elements.tabelaBody) return;
-
-        if (!state.titulos.length) {
-
-            elements.tabelaBody.innerHTML = "";
-
-            return;
-
-        }
-
-        elements.tabelaBody.innerHTML = state.titulos.map(titulo => {
-
-            const dados = titulo.dados || {};
-
-            const nome =
-                titulo.cliente ||            
-                titulo.nome ||
-                dados.NOME_TITULAR_CONTA ||
-                dados.COMMON_NAME ||
-                "-";
-
-            const cpf =
-                titulo.cpf ||
-                dados.DOCUMENTO ||
-                "-";
-
-            const operacao =
-                titulo.operacao_id || "-";
-
-            const empresa =
-                titulo.empresa || "-";
-
-            const cessao =
-                titulo.cessao || "-";
-
-            const valor =
-                titulo.valor_cessao || 0;
-
-            const data =
-                titulo.data_cessao || "-";
-
-            return `
-                <tr
-                    class="linha-titulo"
-                    data-chave="${escaparHTML(titulo.chave)}"
-                    tabindex="0"
-                    role="button"
-                    aria-label="Visualizar título ${escaparHTML(operacao)}"
-                >
-
-                    <td>
-                        ${escaparHTML(operacao)}
-                    </td>
-
-                    <td>
-                        <div class="titulo-cliente">
-                            <strong>
-                                ${escaparHTML(nome)}
-                            </strong>
-
-                            <small>
-                                CPF: ${escaparHTML(cpf)}
-                            </small>
-                        </div>
-                    </td>
-
-                    <td>
-                        ${escaparHTML(empresa)}
-                    </td>
-
-                    <td>
-                        ${escaparHTML(cessao)}
-                    </td>
-
-                    <td>
-                        ${formatarData(data)}
-                    </td>
-
-                    <td>
-                        ${formatarMoeda(valor)}
-                    </td>
-
-                    <td>
-                        <button
-                            type="button"
-                            class="btn-visualizar-titulo"
-                            data-chave="${escaparHTML(titulo.chave)}"
-                        >
-                            Visualizar
-                        </button>
-                    </td>
-
-                </tr>
-            `;
-
-        }).join("");
+        exibirLoading(false);
 
     }
 
-    // =====================================================
-    // PAGINAÇÃO
-    // =====================================================
+}
 
-    function atualizarPaginacao() {
+// =====================================================
+// RENDERIZAÇÃO DA TABELA
+// =====================================================
 
-        if (elements.paginaAtual) {
-            elements.paginaAtual.textContent = state.page;
-        }
+function renderizarTabela() {
 
-        if (elements.totalPaginas) {
-            elements.totalPaginas.textContent =
-                state.totalPages || 1;
-        }
+    if (!elements.tabelaBody) return;
 
-        if (elements.btnAnterior) {
-            elements.btnAnterior.disabled = state.page <= 1;
-        }
+    if (!state.titulos.length) {
 
-        if (elements.btnProxima) {
-            elements.btnProxima.disabled =
-                state.page >= state.totalPages;
-        }
+        elements.tabelaBody.innerHTML = "";
+
+        return;
 
     }
 
-    function atualizarContador() {
-
-        if (!elements.totalRegistros) return;
-
-        elements.totalRegistros.textContent =
-            state.total.toLocaleString("pt-BR");
-
-    }
-
-    function irParaPagina(pagina) {
-
-        if (
-            pagina < 1 ||
-            pagina > state.totalPages ||
-            state.loading
-        ) {
-            return;
-        }
-
-        state.page = pagina;
-
-        carregarTitulos();
-
-    }
-
-    // =====================================================
-    // CARREGAR EMPRESAS
-    // =====================================================
-
-    async function carregarEmpresas() {
-
-        if (!elements.empresa) return;
-
-        try {
-
-            const dados = await requisicao(
-                `${API_URL}/empresas`
-            );
-
-            const empresas = dados.items || dados.empresas || [];
-
-            state.operacoesDisponiveis = empresas;
-
-            elements.empresa.innerHTML = `
-                <option value="">Todas as empresas</option>
-                ${empresas.map(item => {
-
-                    const nome =
-                        typeof item === "string"
-                            ? item
-                            : item.empresa || item.nome;
-
-                    return `
-                        <option value="${escaparHTML(nome)}">
-                            ${escaparHTML(nome)}
-                        </option>
-                    `;
-
-                }).join("")}
-            `;
-
-        } catch (erro) {
-
-            console.error("Erro ao carregar empresas:", erro);
-
-        }
-
-    }
-
-    // =====================================================
-    // CARREGAR CESSÕES DA EMPRESA
-    // =====================================================
-
-    async function carregarCessoes(empresa) {
-
-        if (!empresa || !elements.cessao) {
-
-            state.cessõesDisponiveis = [];
-            state.cessao = [];
-
-            atualizarSelectCessoes([]);
-
-            return;
-
-        }
-
-        try {
-
-            const params = new URLSearchParams({
-                empresa: empresa
-            });
-
-            const dados = await requisicao(
-                `${API_URL}/cessoes?${params}`
-            );
-
-            const cessoes = dados.items || dados.cessoes || [];
-
-            state.cessõesDisponiveis = cessoes;
-
-            atualizarSelectCessoes(cessoes);
-
-        } catch (erro) {
-
-            console.error("Erro ao carregar cessões:", erro);
-
-            notificar("Não foi possível carregar as cessões.", "error");
-
-        }
-
-    }
-
-    function atualizarSelectCessoes(cessoes) {
-
-        if (!elements.cessao) return;
-
-        elements.cessao.innerHTML = "";
-
-        cessoes.forEach(item => {
-
-            const valor =
-                typeof item === "string" || typeof item === "number"
-                    ? item
-                    : item.cessao;
-
-            const option = document.createElement("option");
-
-            option.value = valor;
-
-            option.textContent = `Cessão ${valor}`;
-
-            elements.cessao.appendChild(option);
-
-        });
-
-            elements.cessao.disabled = cessoes.length === 0;
-
-    }
-
-
-    // =====================================================
-    // PAINEL LATERAL — DETALHES DO TÍTULO
-    // =====================================================
-
-    async function visualizarTitulo(chave) {
-
-        try {
-
-            const titulo = await requisicao(
-                `${API_URL}/${encodeURIComponent(chave)}`
-            );
-
-            state.tituloSelecionado = titulo;
-
-            renderizarDetalhes(titulo);
-
-            abrirSidebar();
-
-        } catch (erro) {
-
-            console.error("Erro ao visualizar título:", erro);
-
-            notificar("Não foi possível carregar os detalhes.", "error");
-
-        }
-
-    }
-
-    function renderizarDetalhes(titulo) {
-
-        if (!elements.sidebarConteudo) return;
+    elements.tabelaBody.innerHTML = state.titulos.map(titulo => {
 
         const dados = titulo.dados || {};
 
-        const campos = {
+        const nome =
+            titulo.cliente ||
+            titulo.nome ||
+            dados.NOME_TITULAR_CONTA ||
+            dados.COMMON_NAME ||
+            "-";
 
-            "Identificação": titulo.operacao_id,
+        const cpf =
+            titulo.cpf ||
+            dados.DOCUMENTO ||
+            "-";
 
-            "Cliente": dados.NOME_TITULAR_CONTA,
+        const operacao = titulo.operacao_id || "-";
 
-            "CPF": dados.DOCUMENTO,
+        const empresa = titulo.empresa || "-";
 
-            "Empresa": titulo.empresa,
+        const cessao = titulo.cessao || "-";
 
-            "Cessão": titulo.cessao,
+        const valor = titulo.valor_cessao || 0;
 
-            "Data da cessão": formatarData(titulo.data_cessao),
+        const data = titulo.data_cessao || "-";
 
-            "Data da solicitação":
-                formatarData(dados.DATA_DA_SOLICITACAO),
+        const chave = String(titulo.chave);
 
-            "Valor da cessão":
-                formatarMoeda(titulo.valor_cessao),
+        const selecionado =
+            state.titulosSelecionados.has(chave);
 
-            "Valor liberado":
-                formatarMoeda(titulo.valor_liberado),
+        return `
+            <tr
+                class="linha-titulo"
+                data-chave="${escaparHTML(chave)}"
+                tabindex="0"
+                role="button"
+                aria-label="Visualizar título ${escaparHTML(operacao)}"
+            >
 
-            "IOF": formatarMoeda(titulo.iof),
+                <td class="coluna-selecao">
 
-            "TAC": formatarMoeda(titulo.tac),
+                    <input
+                        type="checkbox"
+                        class="checkbox-titulo"
+                        data-chave="${escaparHTML(chave)}"
+                        aria-label="Selecionar título ${escaparHTML(operacao)}"
+                        ${selecionado ? "checked" : ""}
+                    >
 
-            "Fee": formatarMoeda(titulo.fee),
+                </td>
 
-            "Custo": formatarMoeda(titulo.custo),
+                <td>
+                    ${escaparHTML(operacao)}
+                </td>
 
-            "Ágio": formatarMoeda(titulo.agio),
-
-            "Prazo": dados.PRAZO ? `${dados.PRAZO} meses` : "-",
-
-            "Banco": dados.BANK,
-
-            "Agência": dados.AGENCY,
-
-            "Conta": dados.NUMBER,
-
-            "E-mail": dados.EMAIL,
-
-            "Arquivo de origem": titulo.arquivo_origem,
-
-            "Importado em": titulo.importado_em
-
-        };
-
-        elements.sidebarConteudo.innerHTML = `
-
-            <div class="detalhes-header">
-
-                <span class="detalhes-label">
-                    IDENTIFICAÇÃO DO TÍTULO
-                </span>
-
-                <h2>
-                    ${escaparHTML(titulo.operacao_id || "-")}
-                </h2>
-
-                <p>
-                    ${escaparHTML(dados.NOME_TITULAR_CONTA || "-")}
-                </p>
-
-            </div>
-
-            <div class="detalhes-valores">
-
-                <div>
-                    <span>Valor da cessão</span>
-
-                    <strong>
-                        ${formatarMoeda(titulo.valor_cessao)}
-                    </strong>
-                </div>
-
-                <div>
-                    <span>IOF</span>
-
-                    <strong>
-                        ${formatarMoeda(titulo.iof)}
-                    </strong>
-                </div>
-
-            </div>
-
-            <div class="detalhes-grupo">
-
-                <h3>Informações do título</h3>
-
-                ${Object.entries(campos).map(([label, valor]) => `
-
-                    <div class="detalhes-campo">
-
-                        <span>
-                            ${escaparHTML(label)}
-                        </span>
+                <td>
+                    <div class="titulo-cliente">
 
                         <strong>
-                            ${escaparHTML(valor ?? "-")}
+                            ${escaparHTML(nome)}
                         </strong>
 
+                        <small>
+                            CPF: ${escaparHTML(cpf)}
+                        </small>
+
                     </div>
+                </td>
 
-                `).join("")}
+                <td>
+                    ${escaparHTML(empresa)}
+                </td>
 
-            </div>
+                <td>
+                    ${escaparHTML(cessao)}
+                </td>
 
+                <td>
+                    ${formatarData(data)}
+                </td>
+
+                <td>
+                    ${formatarMoeda(valor)}
+                </td>
+
+                <td>
+
+                    <button
+                        type="button"
+                        class="btn-visualizar-titulo"
+                        data-chave="${escaparHTML(chave)}"
+                    >
+                        Visualizar
+                    </button>
+
+                </td>
+
+            </tr>
         `;
 
-    }
+    }).join("");
 
-    function abrirSidebar() {
+}
 
-        elements.sidebar?.classList.add("active");
+// =====================================================
+// SELEÇÃO DE TÍTULOS
+// =====================================================
 
-        elements.overlay?.classList.add("active");
+function selecionarTitulo(chave, selecionado) {
 
-        document.body.classList.add("sidebar-open");
+    chave = String(chave);
 
-    }
+    if (selecionado) {
 
-    function fecharSidebar() {
+        state.titulosSelecionados.add(chave);
 
-        elements.sidebar?.classList.remove("active");
+    } else {
 
-        elements.overlay?.classList.remove("active");
-
-        document.body.classList.remove("sidebar-open");
-
-        state.tituloSelecionado = null;
+        state.titulosSelecionados.delete(chave);
 
     }
 
-    // =====================================================
-    // LIMPAR FILTROS
-    // =====================================================
+    atualizarSelecao();
 
-    function limparFiltros() {
+}
 
-        state.page = 1;
+function selecionarTodosDaPagina(selecionado) {
 
-        state.search = "";
+    state.titulos.forEach(titulo => {
 
-        state.empresa = "";
+        const chave = String(titulo.chave);
+
+        if (selecionado) {
+
+            state.titulosSelecionados.add(chave);
+
+        } else {
+
+            state.titulosSelecionados.delete(chave);
+
+        }
+
+    });
+
+    renderizarTabela();
+
+    atualizarSelecao();
+
+}
+
+function limparSelecao() {
+
+    state.titulosSelecionados.clear();
+
+    if (elements.selecionarTodos) {
+
+        elements.selecionarTodos.checked = false;
+
+        elements.selecionarTodos.indeterminate = false;
+
+    }
+
+    atualizarSelecao();
+
+}
+
+function atualizarSelecao() {
+
+    const quantidade =
+        state.titulosSelecionados.size;
+
+    if (elements.contadorSelecionados) {
+
+        elements.contadorSelecionados.textContent =
+            `${quantidade} ${quantidade === 1
+                ? "título selecionado"
+                : "títulos selecionados"}`;
+
+    }
+
+    if (elements.btnExportarSelecionados) {
+
+        elements.btnExportarSelecionados.disabled =
+            quantidade === 0;
+
+    }
+
+    if (elements.selecionarTodos) {
+
+        const selecionadosNaPagina =
+            state.titulos.filter(titulo =>
+                state.titulosSelecionados.has(
+                    String(titulo.chave)
+                )
+            ).length;
+
+        elements.selecionarTodos.checked =
+            state.titulos.length > 0 &&
+            selecionadosNaPagina === state.titulos.length;
+
+        elements.selecionarTodos.indeterminate =
+            selecionadosNaPagina > 0 &&
+            selecionadosNaPagina < state.titulos.length;
+
+    }
+
+}
+
+// =====================================================
+// PAGINAÇÃO
+// =====================================================
+
+function atualizarPaginacao() {
+
+    if (elements.paginaAtual) {
+        elements.paginaAtual.textContent = state.page;
+    }
+
+    if (elements.totalPaginas) {
+        elements.totalPaginas.textContent =
+            state.totalPages || 1;
+    }
+
+    if (elements.btnAnterior) {
+        elements.btnAnterior.disabled = state.page <= 1;
+    }
+
+    if (elements.btnProxima) {
+        elements.btnProxima.disabled =
+            state.page >= state.totalPages;
+    }
+
+}
+
+function atualizarContador() {
+
+    if (!elements.totalRegistros) return;
+
+    elements.totalRegistros.textContent =
+        state.total.toLocaleString("pt-BR");
+
+}
+
+function irParaPagina(pagina) {
+
+    if (
+        pagina < 1 ||
+        pagina > state.totalPages ||
+        state.loading
+    ) {
+        return;
+    }
+
+    state.page = pagina;
+
+    carregarTitulos();
+
+}
+
+// =====================================================
+// CARREGAR EMPRESAS
+// =====================================================
+
+async function carregarEmpresas() {
+
+    if (!elements.empresa) return;
+
+    try {
+
+        const dados = await requisicao(
+            `${API_URL}/empresas`
+        );
+
+        const empresas = dados.empresas || [];
+
+        state.operacoesDisponiveis = empresas;
+
+        elements.empresa.innerHTML = `
+            <option value="">Todas as empresas</option>
+
+            ${empresas.map(item => {
+
+                const nome =
+                    typeof item === "string"
+                        ? item
+                        : item.empresa || item.nome;
+
+                return `
+                    <option value="${escaparHTML(nome)}">
+                        ${escaparHTML(nome)}
+                    </option>
+                `;
+
+            }).join("")}
+        `;
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar empresas:", erro);
+
+        notificar("Não foi possível carregar as empresas.", "error");
+
+    }
+
+}
+
+// =====================================================
+// CARREGAR CESSÕES
+// =====================================================
+
+async function carregarCessoes(empresa) {
+
+    if (!empresa || !elements.cessao) {
+
+        state.cessoesDisponiveis = [];
 
         state.cessao = [];
 
-        state.dataSolicitacaoInicio = "";
-
-        state.dataSolicitacaoFim = "";
-
-        state.dataCessaoInicio = "";
-
-        state.dataCessaoFim = "";
-
-        if (elements.search) {
-            elements.search.value = "";
-        }
-
-        if (elements.empresa) {
-            elements.empresa.value = "";
-        }
-
-        if (elements.dataSolicitacaoInicio) {
-            elements.dataSolicitacaoInicio.value = "";
-        }
-
-        if (elements.dataSolicitacaoFim) {
-            elements.dataSolicitacaoFim.value = "";
-        }
-
-        if (elements.dataCessaoInicio) {
-            elements.dataCessaoInicio.value = "";
-        }
-
-        if (elements.dataCessaoFim) {
-            elements.dataCessaoFim.value = "";
-        }
-
         atualizarSelectCessoes([]);
 
-        carregarTitulos();
+        return;
 
     }
 
-    // =====================================================
-    // EVENTOS — BUSCA
-    // =====================================================
+    try {
+
+        const params = new URLSearchParams({
+            empresa: empresa
+        });
+
+        const dados = await requisicao(
+            `${API_URL}/cessoes?${params}`
+        );
+
+        const cessoes = dados.cessoes || [];
+
+        state.cessoesDisponiveis = cessoes;
+
+        atualizarSelectCessoes(cessoes);
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar cessões:", erro);
+
+        notificar(
+            "Não foi possível carregar as cessões.",
+            "error"
+        );
+
+    }
+
+}
+
+function atualizarSelectCessoes(cessoes) {
+
+    if (!elements.cessao) return;
+
+    elements.cessao.innerHTML = "";
+
+    cessoes.forEach(item => {
+
+        const valor =
+            typeof item === "string" ||
+            typeof item === "number"
+                ? item
+                : item.cessao;
+
+        const option = document.createElement("option");
+
+        option.value = valor;
+
+        option.textContent = `Cessão ${valor}`;
+
+        elements.cessao.appendChild(option);
+
+    });
+
+    elements.cessao.disabled = cessoes.length === 0;
+
+}
+
+
+// =====================================================
+// EXPORTAÇÃO EXCEL
+// =====================================================
+
+async function exportarTitulos(somenteSelecionados = false) {
+
+    if (somenteSelecionados &&
+        state.titulosSelecionados.size === 0) {
+
+        notificar("Selecione pelo menos um título.", "warning");
+
+        return;
+
+    }
+
+    try {
+
+        let query = construirQuery(false);
+
+        const params = new URLSearchParams(query);
+
+        if (somenteSelecionados) {
+
+            state.titulosSelecionados.forEach(chave => {
+                params.append("chaves", chave);
+            });
+
+        }
+
+        const resposta = await fetch(
+            `${API_EXPORT_URL}?${params.toString()}`,
+            {
+                method: "GET",
+                credentials: "same-origin"
+            }
+        );
+
+        if (resposta.status === 401) {
+
+            window.location.href = "/";
+
+            throw new Error("Sessão expirada.");
+
+        }
+
+        if (!resposta.ok) {
+
+            let mensagem = "Erro ao gerar relatório.";
+
+            try {
+
+                const erro = await resposta.json();
+
+                mensagem = erro.detail || mensagem;
+
+            } catch (_) {}
+
+            throw new Error(mensagem);
+
+        }
+
+        const blob = await resposta.blob();
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download = somenteSelecionados
+            ? "titulos_selecionados.xlsx"
+            : "relatorio_titulos.xlsx";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        notificar("Relatório exportado com sucesso.", "success");
+
+    } catch (erro) {
+
+        console.error("Erro na exportação:", erro);
+
+        notificar(erro.message, "error");
+
+    }
+
+}
+
+// =====================================================
+// DETALHES DO TÍTULO
+// =====================================================
+
+async function visualizarTitulo(chave) {
+
+    try {
+
+        const titulo = await requisicao(
+            `${API_URL}/${encodeURIComponent(chave)}`
+        );
+
+        state.tituloSelecionado = titulo;
+
+        renderizarDetalhes(titulo);
+
+        abrirSidebar();
+
+    } catch (erro) {
+
+        console.error("Erro ao visualizar título:", erro);
+
+        notificar(
+            "Não foi possível carregar os detalhes.",
+            "error"
+        );
+
+    }
+
+}
+
+function renderizarDetalhes(titulo) {
+
+    if (!elements.sidebarConteudo) return;
+
+    const dados = titulo.dados || {};
+
+    const campos = {
+
+        "Identificação": titulo.operacao_id,
+
+        "Cliente": dados.NOME_TITULAR_CONTA,
+
+        "CPF": dados.DOCUMENTO,
+
+        "Empresa": titulo.empresa,
+
+        "Cessão": titulo.cessao,
+
+        "Data da cessão":
+            formatarData(titulo.data_cessao),
+
+        "Data da solicitação":
+            formatarData(dados.DATA_DA_SOLICITACAO),
+
+        "Valor da cessão":
+            formatarMoeda(titulo.valor_cessao),
+
+        "Valor liberado":
+            formatarMoeda(titulo.valor_liberado),
+
+        "IOF":
+            formatarMoeda(titulo.iof),
+
+        "TAC":
+            formatarMoeda(titulo.tac),
+
+        "Fee":
+            formatarMoeda(titulo.fee),
+
+        "Custo":
+            formatarMoeda(titulo.custo),
+
+        "Ágio":
+            formatarMoeda(titulo.agio),
+
+        "Prazo":
+            dados.PRAZO ? `${dados.PRAZO} meses` : "-",
+
+        "Banco": dados.BANK,
+
+        "Agência": dados.AGENCY,
+
+        "Conta": dados.NUMBER,
+
+        "E-mail": dados.EMAIL,
+
+        "Arquivo de origem": titulo.arquivo_origem,
+
+        "Importado em": titulo.importado_em
+
+    };
+
+    elements.sidebarConteudo.innerHTML = `
+
+        <div class="detalhes-header">
+
+            <span class="detalhes-label">
+                IDENTIFICAÇÃO DO TÍTULO
+            </span>
+
+            <h2>
+                ${escaparHTML(titulo.operacao_id || "-")}
+            </h2>
+
+            <p>
+                ${escaparHTML(
+                    dados.NOME_TITULAR_CONTA || "-"
+                )}
+            </p>
+
+        </div>
+
+        <div class="detalhes-valores">
+
+            <div>
+                <span>Valor da cessão</span>
+
+                <strong>
+                    ${formatarMoeda(titulo.valor_cessao)}
+                </strong>
+            </div>
+
+            <div>
+                <span>IOF</span>
+
+                <strong>
+                    ${formatarMoeda(titulo.iof)}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="detalhes-grupo">
+
+            <h3>Informações do título</h3>
+
+            ${Object.entries(campos).map(([label, valor]) => `
+
+                <div class="detalhes-campo">
+
+                    <span>
+                        ${escaparHTML(label)}
+                    </span>
+
+                    <strong>
+                        ${escaparHTML(valor ?? "-")}
+                    </strong>
+
+                </div>
+
+            `).join("")}
+
+        </div>
+
+    `;
+
+}
+
+function abrirSidebar() {
+
+    elements.sidebar?.classList.add("active");
+
+    elements.overlay?.classList.add("active");
+
+    document.body.classList.add("sidebar-open");
+
+}
+
+function fecharSidebar() {
+
+    elements.sidebar?.classList.remove("active");
+
+    elements.overlay?.classList.remove("active");
+
+    document.body.classList.remove("sidebar-open");
+
+    state.tituloSelecionado = null;
+
+}
+
+// =====================================================
+// LIMPAR FILTROS
+// =====================================================
+
+function limparFiltros() {
+
+    clearTimeout(state.debounceTimer);
+
+    state.page = 1;
+
+    state.search = "";
+
+    state.empresa = "";
+
+    state.cessao = [];
+
+    state.dataSolicitacaoInicio = "";
+
+    state.dataSolicitacaoFim = "";
+
+    state.dataCessaoInicio = "";
+
+    state.dataCessaoFim = "";
+
+    limparSelecao();
 
     if (elements.search) {
-
-        elements.search.addEventListener("input", () => {
-
-            clearTimeout(state.debounceTimer);
-
-            state.debounceTimer = setTimeout(() => {
-
-                state.search = elements.search.value;
-
-                state.page = 1;
-
-                carregarTitulos();
-
-            }, DEBOUNCE_DELAY);
-
-        });
-
+        elements.search.value = "";
     }
-
-    // =====================================================
-    // EVENTOS — EMPRESA
-    // =====================================================
 
     if (elements.empresa) {
-
-        elements.empresa.addEventListener("change", async () => {
-
-            state.empresa = elements.empresa.value;
-
-            state.cessao = [];
-
-            state.page = 1;
-
-            await carregarCessoes(state.empresa);
-
-            carregarTitulos();
-
-        });
-
+        elements.empresa.value = "";
     }
 
-    // =====================================================
-    // EVENTOS — CESSÕES
-    // =====================================================
-
-    if (elements.cessao) {
-
-        elements.cessao.addEventListener("change", () => {
-
-            state.cessao = Array.from(
-                elements.cessao.selectedOptions
-            ).map(option => option.value);
-
-            state.page = 1;
-
-            carregarTitulos();
-
-        });
-
+    if (elements.dataSolicitacaoInicio) {
+        elements.dataSolicitacaoInicio.value = "";
     }
 
-    // =====================================================
-    // EVENTOS — DATAS
-    // =====================================================
+    if (elements.dataSolicitacaoFim) {
+        elements.dataSolicitacaoFim.value = "";
+    }
 
-    function registrarEventoData(elemento, propriedade) {
+    if (elements.dataCessaoInicio) {
+        elements.dataCessaoInicio.value = "";
+    }
 
-        if (!elemento) return;
+    if (elements.dataCessaoFim) {
+        elements.dataCessaoFim.value = "";
+    }
 
-        elemento.addEventListener("change", () => {
+    atualizarSelectCessoes([]);
 
-            state[propriedade] = elemento.value;
+    carregarTitulos();
+
+}
+
+// =====================================================
+// EVENTOS — BUSCA MÚLTIPLA
+// =====================================================
+
+if (elements.search) {
+
+    elements.search.addEventListener("input", () => {
+
+        clearTimeout(state.debounceTimer);
+
+        state.debounceTimer = setTimeout(() => {
+
+            state.search = elements.search.value;
 
             state.page = 1;
 
             carregarTitulos();
 
-        });
-
-    }
-
-    registrarEventoData(
-        elements.dataSolicitacaoInicio,
-        "dataSolicitacaoInicio"
-    );
-
-    registrarEventoData(
-        elements.dataSolicitacaoFim,
-        "dataSolicitacaoFim"
-    );
-
-    registrarEventoData(
-        elements.dataCessaoInicio,
-        "dataCessaoInicio"
-    );
-
-    registrarEventoData(
-        elements.dataCessaoFim,
-        "dataCessaoFim"
-    );
-
-    // =====================================================
-    // EVENTOS — PAGINAÇÃO
-    // =====================================================
-
-    elements.btnAnterior?.addEventListener("click", () => {
-
-        irParaPagina(state.page - 1);
+        }, DEBOUNCE_DELAY);
 
     });
 
-    elements.btnProxima?.addEventListener("click", () => {
+}
 
-        irParaPagina(state.page + 1);
+// =====================================================
+// EVENTOS — EMPRESA
+// =====================================================
 
-    });
+elements.empresa?.addEventListener("change", async () => {
 
-    if (elements.seletorQuantidade) {
+    state.empresa = elements.empresa.value;
 
-        elements.seletorQuantidade.addEventListener("change", () => {
+    state.cessao = [];
 
-            const quantidade = Number(
-                elements.seletorQuantidade.value
-            );
+    state.page = 1;
 
-            if (![25, 50, 100].includes(quantidade)) return;
+    await carregarCessoes(state.empresa);
 
-            state.pageSize = quantidade;
+    carregarTitulos();
 
-            state.page = 1;
+});
 
-            carregarTitulos();
+// =====================================================
+// EVENTOS — CESSÕES
+// =====================================================
 
-        });
+elements.cessao?.addEventListener("change", () => {
 
-    }
+    state.cessao = Array.from(
+        elements.cessao.selectedOptions
+    ).map(option => option.value);
 
-    // =====================================================
-    // EVENTOS — TABELA
-    // =====================================================
+    state.page = 1;
 
-    elements.tabelaBody?.addEventListener("click", evento => {
+    carregarTitulos();
 
-        const botao = evento.target.closest(
-            ".btn-visualizar-titulo"
-        );
+});
 
-        const linha = evento.target.closest(
-            ".linha-titulo"
-        );
+// =====================================================
+// EVENTOS — DATAS
+// =====================================================
 
-        const chave =
-            botao?.dataset.chave ||
-            linha?.dataset.chave;
+function registrarEventoData(elemento, propriedade) {
 
-        if (chave) {
-            visualizarTitulo(chave);
-        }
+    if (!elemento) return;
 
-    });
+    elemento.addEventListener("change", () => {
 
-    elements.tabelaBody?.addEventListener("keydown", evento => {
-
-        if (
-            evento.key !== "Enter" &&
-            evento.key !== " "
-        ) {
-            return;
-        }
-
-        const linha = evento.target.closest(".linha-titulo");
-
-        if (!linha) return;
-
-        evento.preventDefault();
-
-        visualizarTitulo(linha.dataset.chave);
-
-    });
-
-    // =====================================================
-    // EVENTOS — SIDEBAR
-    // =====================================================
-
-    elements.sidebarFechar?.addEventListener(
-        "click",
-        fecharSidebar
-    );
-
-    elements.overlay?.addEventListener(
-        "click",
-        fecharSidebar
-    );
-
-    document.addEventListener("keydown", evento => {
-
-        if (evento.key === "Escape") {
-            fecharSidebar();
-        }
-
-    });
-
-    // =====================================================
-    // EVENTOS — BOTÕES DE FILTRO
-    // =====================================================
-
-    elements.btnLimpar?.addEventListener(
-        "click",
-        limparFiltros
-    );
-
-    elements.btnAplicar?.addEventListener("click", () => {
+        state[propriedade] = elemento.value;
 
         state.page = 1;
 
@@ -1065,40 +1198,247 @@ document.addEventListener("DOMContentLoaded", () => {
 
     });
 
-    // =====================================================
-    // INICIALIZAÇÃO
-    // =====================================================
+}
 
-    async function inicializar() {
+registrarEventoData(
+    elements.dataSolicitacaoInicio,
+    "dataSolicitacaoInicio"
+);
 
-        if (elements.seletorQuantidade) {
-            elements.seletorQuantidade.value = DEFAULT_PAGE_SIZE;
-        }
+registrarEventoData(
+    elements.dataSolicitacaoFim,
+    "dataSolicitacaoFim"
+);
 
-        await carregarEmpresas();
+registrarEventoData(
+    elements.dataCessaoInicio,
+    "dataCessaoInicio"
+);
 
-        await carregarTitulos();
+registrarEventoData(
+    elements.dataCessaoFim,
+    "dataCessaoFim"
+);
+
+// =====================================================
+// EVENTOS — PAGINAÇÃO
+// =====================================================
+
+elements.btnAnterior?.addEventListener("click", () => {
+
+    irParaPagina(state.page - 1);
+
+});
+
+elements.btnProxima?.addEventListener("click", () => {
+
+    irParaPagina(state.page + 1);
+
+});
+
+elements.seletorQuantidade?.addEventListener("change", () => {
+
+    const quantidade = Number(
+        elements.seletorQuantidade.value
+    );
+
+    if (![25, 50, 100].includes(quantidade)) return;
+
+    state.pageSize = quantidade;
+
+    state.page = 1;
+
+    carregarTitulos();
+
+});
+
+// =====================================================
+// EVENTOS — CHECKBOXES E TABELA
+// =====================================================
+
+elements.selecionarTodos?.addEventListener("change", evento => {
+
+    selecionarTodosDaPagina(evento.target.checked);
+
+});
+
+elements.tabelaBody?.addEventListener("change", evento => {
+
+    const checkbox = evento.target.closest(
+        ".checkbox-titulo"
+    );
+
+    if (!checkbox) return;
+
+    selecionarTitulo(
+        checkbox.dataset.chave,
+        checkbox.checked
+    );
+
+});
+
+elements.tabelaBody?.addEventListener("click", evento => {
+
+    const botao = evento.target.closest(
+        ".btn-visualizar-titulo"
+    );
+
+    if (botao) {
+
+        visualizarTitulo(botao.dataset.chave);
+
+        return;
 
     }
 
-    inicializar();
+    if (evento.target.closest(".checkbox-titulo")) {
+        return;
+    }
 
-    // =====================================================
-    // EXPOSIÇÃO PARA DEBUG
-    // =====================================================
+    const linha = evento.target.closest(".linha-titulo");
 
-    window.TitulosApp = {
+    if (linha) {
+        visualizarTitulo(linha.dataset.chave);
+    }
 
-        recarregar: carregarTitulos,
+});
 
-        limparFiltros,
+elements.tabelaBody?.addEventListener("keydown", evento => {
 
-        visualizarTitulo,
+    if (
+        evento.key !== "Enter" &&
+        evento.key !== " "
+    ) {
+        return;
+    }
 
-        fecharSidebar,
+    if (evento.target.closest("button, input")) return;
 
-        obterEstado: () => ({ ...state })
+    const linha = evento.target.closest(".linha-titulo");
 
-    };
+    if (!linha) return;
+
+    evento.preventDefault();
+
+    visualizarTitulo(linha.dataset.chave);
+
+});
+
+// =====================================================
+// EVENTOS — EXPORTAÇÃO
+// =====================================================
+
+elements.btnExportar?.addEventListener("click", () => {
+
+    exportarTitulos(false);
+
+});
+
+elements.btnExportarSelecionados?.addEventListener(
+    "click",
+    () => {
+
+        exportarTitulos(true);
+
+    }
+);
+
+// =====================================================
+// EVENTOS — SIDEBAR
+// =====================================================
+
+elements.sidebarFechar?.addEventListener(
+    "click",
+    fecharSidebar
+);
+
+elements.overlay?.addEventListener(
+    "click",
+    fecharSidebar
+);
+
+document.addEventListener("keydown", evento => {
+
+    if (evento.key === "Escape") {
+        fecharSidebar();
+    }
+
+});
+
+// =====================================================
+// EVENTOS — FILTROS
+// =====================================================
+
+elements.btnLimpar?.addEventListener(
+    "click",
+    limparFiltros
+);
+
+elements.btnAplicar?.addEventListener("click", () => {
+
+    clearTimeout(state.debounceTimer);
+
+    state.search = elements.search?.value || "";
+
+    state.page = 1;
+
+    carregarTitulos();
+
+});
+
+// =====================================================
+// INICIALIZAÇÃO
+// =====================================================
+
+async function inicializar() {
+
+    if (elements.seletorQuantidade) {
+
+        elements.seletorQuantidade.value =
+            DEFAULT_PAGE_SIZE;
+
+    }
+
+    if (elements.btnExportarSelecionados) {
+
+        elements.btnExportarSelecionados.disabled = true;
+
+    }
+
+    await carregarEmpresas();
+
+    await carregarTitulos();
+
+}
+
+inicializar();
+
+// =====================================================
+// EXPOSIÇÃO PARA DEBUG
+// =====================================================
+
+window.TitulosApp = {
+
+    recarregar: carregarTitulos,
+
+    limparFiltros,
+
+    visualizarTitulo,
+
+    fecharSidebar,
+
+    exportarTitulos,
+
+    obterEstado: () => ({
+
+        ...state,
+
+        titulosSelecionados: [
+            ...state.titulosSelecionados
+        ]
+
+    })
+
+};
 
 });

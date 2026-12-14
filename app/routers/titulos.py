@@ -1,13 +1,33 @@
-
 import sqlite3
 import json
+import openpyxl
 
+from io import BytesIO
 from pathlib import Path
 from typing import Optional, List
+from datetime import datetime, date
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request
+)
+
+from fastapi.responses import StreamingResponse
 from fastapi.templating import Jinja2Templates
+
+from openpyxl import Workbook
+from openpyxl.styles import (
+    Font,
+    PatternFill,
+    Border,
+    Side,
+    Alignment
+)
+from openpyxl.utils import get_column_letter
 
 from app.dependencies import require_viewer
 
@@ -86,6 +106,303 @@ def normalizar_cpf(valor: Optional[str]):
     )
 
 
+def normalizar_buscas(busca: Optional[str]):
+
+    """
+    Aceita vários termos separados por vírgula.
+    Remove espaços, termos vazios e duplicados.
+    """
+
+    if not busca:
+        return []
+
+    termos = [
+        termo.strip()
+        for termo in busca.split(",")
+        if termo.strip()
+    ]
+
+    return list(dict.fromkeys(termos))
+
+
+
+
+def normalizar_chaves(chaves: Optional[List[str]]):
+
+    if not chaves:
+        return []
+
+    resultado = []
+
+    for item in chaves:
+
+        if not item:
+            continue
+
+        item = item.strip()
+
+        try:
+            decodificado = json.loads(item)
+
+            if isinstance(decodificado, list):
+
+                # Preserva exatamente o formato original do banco
+                chave = json.dumps(
+                    decodificado,
+                    ensure_ascii=False
+                )
+
+                resultado.append(chave)
+                continue
+
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+        resultado.append(item)
+
+    return list(dict.fromkeys(resultado))
+
+
+# =========================================
+# CONSTRUÇÃO DOS FILTROS SQL
+# =========================================
+
+def montar_filtros_titulos(
+    busca=None,
+    empresa=None,
+    cessoes=None,
+    data_solicitacao_inicio=None,
+    data_solicitacao_fim=None,
+    data_cessao_inicio=None,
+    data_cessao_fim=None,
+    chaves=None
+):
+
+    filtros = []
+    parametros = []
+
+    # Empresa
+    if empresa:
+
+        filtros.append("empresa = ?")
+        parametros.append(empresa)
+
+    # Cessões múltiplas
+    if cessoes:
+
+        placeholders = ",".join(
+            "?" for _ in cessoes
+        )
+
+        filtros.append(
+            f"cessao IN ({placeholders})"
+        )
+
+        parametros.extend(cessoes)
+
+    # Busca múltipla
+    termos = normalizar_buscas(busca)
+
+    if termos:
+
+        condicoes_busca = []
+
+        for termo in termos:
+
+            cpf = normalizar_cpf(termo)
+
+            # CPF ou número de operação
+            if cpf and not any(
+                caractere.isalpha()
+                for caractere in termo
+            ):
+
+                condicoes_busca.append("""
+                    (
+                        REPLACE(
+                            REPLACE(
+                                REPLACE(
+                                    json_extract(dados, '$.DOCUMENTO'),
+                                    '.', ''
+                                ),
+                                '-', ''
+                            ),
+                            '/', ''
+                        ) LIKE ?
+
+                        OR CAST(operacao_id AS TEXT) LIKE ?
+                    )
+                """)
+
+                parametros.extend([
+                    f"%{cpf}%",
+                    f"%{termo}%"
+                ])
+
+            else:
+
+                condicoes_busca.append("""
+                    (
+                        CAST(operacao_id AS TEXT) LIKE ?
+
+                        OR json_extract(
+                            dados,
+                            '$.NOME_TITULAR_CONTA'
+                        ) LIKE ?
+
+                        OR json_extract(
+                            dados,
+                            '$.COMMON_NAME'
+                        ) LIKE ?
+                    )
+                """)
+
+                parametros.extend([
+                    f"%{termo}%",
+                    f"%{termo}%",
+                    f"%{termo}%"
+                ])
+
+        filtros.append(
+            "(" + " OR ".join(condicoes_busca) + ")"
+        )
+
+    # Data da solicitação
+    if data_solicitacao_inicio:
+
+        filtros.append("""
+            date(json_extract(dados, '$.DATA_DA_SOLICITACAO'))
+            >= date(?)
+        """)
+
+        parametros.append(data_solicitacao_inicio)
+
+    if data_solicitacao_fim:
+
+        filtros.append("""
+            date(json_extract(dados, '$.DATA_DA_SOLICITACAO'))
+            <= date(?)
+        """)
+
+        parametros.append(data_solicitacao_fim)
+
+    # Data da cessão
+    if data_cessao_inicio:
+
+        filtros.append(
+            "date(data_cessao) >= date(?)"
+        )
+
+        parametros.append(data_cessao_inicio)
+
+    if data_cessao_fim:
+
+        filtros.append(
+            "date(data_cessao) <= date(?)"
+        )
+
+        parametros.append(data_cessao_fim)
+
+    # Títulos selecionados
+    if chaves:
+
+        placeholders = ",".join(
+            "?" for _ in chaves
+        )
+
+        filtros.append(
+            f"chave IN ({placeholders})"
+        )
+
+        parametros.extend(chaves)
+
+    where_sql = ""
+
+    if filtros:
+
+        where_sql = "WHERE " + " AND ".join(filtros)
+
+    return where_sql, parametros
+
+
+# =========================================
+# CONSULTA CENTRALIZADA
+# =========================================
+
+def consultar_registros_titulos(
+    db,
+    busca=None,
+    empresa=None,
+    cessoes=None,
+    data_solicitacao_inicio=None,
+    data_solicitacao_fim=None,
+    data_cessao_inicio=None,
+    data_cessao_fim=None,
+    chaves=None,
+    pagina=None,
+    limite=None
+):
+
+    where_sql, parametros = montar_filtros_titulos(
+        busca=busca,
+        empresa=empresa,
+        cessoes=cessoes,
+        data_solicitacao_inicio=data_solicitacao_inicio,
+        data_solicitacao_fim=data_solicitacao_fim,
+        data_cessao_inicio=data_cessao_inicio,
+        data_cessao_fim=data_cessao_fim,
+        chaves=chaves
+    )
+
+    total = db.execute(
+        f"""
+        SELECT COUNT(*)
+        FROM operacoes
+        {where_sql}
+        """,
+        parametros
+    ).fetchone()[0]
+
+    sql = f"""
+        SELECT
+            chave,
+            operacao_id,
+            empresa,
+            cessao,
+            data_cessao,
+            valor_cessao,
+            valor_liberado,
+            iof,
+            dados
+        FROM operacoes
+        {where_sql}
+        ORDER BY
+            data_cessao DESC,
+            importado_em DESC,
+            chave DESC
+    """
+
+    parametros_consulta = list(parametros)
+
+    if pagina is not None and limite is not None:
+
+        offset = (pagina - 1) * limite
+
+        sql += " LIMIT ? OFFSET ?"
+
+        parametros_consulta.extend([
+            limite,
+            offset
+        ])
+
+    registros = db.execute(
+        sql,
+        parametros_consulta
+    ).fetchall()
+
+    return total, registros
+
+
 # =========================================
 # PÁGINA HTML
 # =========================================
@@ -124,7 +441,10 @@ def listar_empresas(
     """)
 
     return {
-        "empresas": [row["empresa"] for row in cursor.fetchall()]
+        "empresas": [
+            row["empresa"]
+            for row in cursor.fetchall()
+        ]
     }
 
 
@@ -148,7 +468,10 @@ def listar_cessoes(
 
     return {
         "empresa": empresa,
-        "cessoes": [row["cessao"] for row in cursor.fetchall()]
+        "cessoes": [
+            row["cessao"]
+            for row in cursor.fetchall()
+        ]
     }
 
 
@@ -172,158 +495,432 @@ def consultar_titulos(
 ):
 
     if limite not in (25, 50, 100):
+
         raise HTTPException(
             status_code=400,
             detail="Limite deve ser 25, 50 ou 100."
         )
 
-    filtros = []
-    parametros = []
-
-    # Empresa
-    if empresa:
-        filtros.append("empresa = ?")
-        parametros.append(empresa)
-
-    # Cessões múltiplas
-    if cessoes:
-        placeholders = ",".join("?" for _ in cessoes)
-
-        filtros.append(f"cessao IN ({placeholders})")
-        parametros.extend(cessoes)
-
-    # CPF, CCB ou nome
-    if busca:
-
-        termo = busca.strip()
-
-        cpf = normalizar_cpf(termo)
-
-        if cpf and cpf.isdigit() and len(cpf) == len(termo):
-            filtros.append("""
-                (
-                    REPLACE(
-                        REPLACE(
-                            REPLACE(
-                                json_extract(dados, '$.DOCUMENTO'),
-                                '.', ''
-                            ),
-                            '-', ''
-                        ),
-                        '/', ''
-                    ) LIKE ?
-                    OR CAST(operacao_id AS TEXT) LIKE ?
-                )
-            """)
-
-            parametros.extend([f"%{cpf}%", f"%{termo}%"])
-
-        else:
-            filtros.append("""
-                (
-                    CAST(operacao_id AS TEXT) LIKE ?
-                    OR json_extract(dados, '$.NOME_TITULAR_CONTA')
-                        LIKE ?
-                    OR json_extract(dados, '$.COMMON_NAME') LIKE ?
-                )
-            """)
-
-            parametros.extend([
-                f"%{termo}%",
-                f"%{termo}%",
-                f"%{termo}%"
-            ])
-
-    # Data da solicitação
-    if data_solicitacao_inicio:
-        filtros.append("""
-            date(json_extract(dados, '$.DATA_DA_SOLICITACAO'))
-            >= date(?)
-        """)
-        parametros.append(data_solicitacao_inicio)
-
-    if data_solicitacao_fim:
-        filtros.append("""
-            date(json_extract(dados, '$.DATA_DA_SOLICITACAO'))
-            <= date(?)
-        """)
-        parametros.append(data_solicitacao_fim)
-
-    # Data da cessão
-    if data_cessao_inicio:
-        filtros.append("date(data_cessao) >= date(?)")
-        parametros.append(data_cessao_inicio)
-
-    if data_cessao_fim:
-        filtros.append("date(data_cessao) <= date(?)")
-        parametros.append(data_cessao_fim)
-
-    where_sql = ""
-
-    if filtros:
-        where_sql = "WHERE " + " AND ".join(filtros)
-
-    # Total de resultados
-    total = db.execute(
-        f"""
-        SELECT COUNT(*)
-        FROM operacoes
-        {where_sql}
-        """,
-        parametros
-    ).fetchone()[0]
-
-    # Paginação
-    offset = (pagina - 1) * limite
-
-    registros = db.execute(
-        f"""
-        SELECT
-            chave,
-            operacao_id,
-            empresa,
-            cessao,
-            data_cessao,
-            valor_cessao,
-            valor_liberado,
-            iof,
-            dados
-        FROM operacoes
-        {where_sql}
-        ORDER BY data_cessao DESC, importado_em DESC, chave DESC
-        LIMIT ? OFFSET ?
-        """,
-        parametros + [limite, offset]
-    ).fetchall()
+    total, registros = consultar_registros_titulos(
+        db=db,
+        busca=busca,
+        empresa=empresa,
+        cessoes=cessoes,
+        data_solicitacao_inicio=data_solicitacao_inicio,
+        data_solicitacao_fim=data_solicitacao_fim,
+        data_cessao_inicio=data_cessao_inicio,
+        data_cessao_fim=data_cessao_fim,
+        pagina=pagina,
+        limite=limite
+    )
 
     resultados = []
 
     for row in registros:
 
         item = row_to_dict(row)
+
         dados = item["dados"]
 
         resultados.append({
+
             "chave": item["chave"],
+
             "operacao_id": item["operacao_id"],
+
             "empresa": item["empresa"],
+
             "cessao": item["cessao"],
+
             "data_cessao": item["data_cessao"],
-            "cliente": dados.get("NOME_TITULAR_CONTA"),
+
+            "cliente": dados.get(
+                "NOME_TITULAR_CONTA"
+            ),
+
             "cpf": dados.get("DOCUMENTO"),
-            "data_solicitacao": dados.get("DATA_DA_SOLICITACAO"),
+
+            "data_solicitacao": dados.get(
+                "DATA_DA_SOLICITACAO"
+            ),
+
             "valor_cessao": item["valor_cessao"],
+
             "valor_liberado": item["valor_liberado"],
+
             "iof": item["iof"]
         })
 
     return {
+
         "resultados": resultados,
+
         "total": total,
+
         "pagina": pagina,
+
         "limite": limite,
-        "total_paginas": (total + limite - 1) // limite
+
+        "total_paginas": (
+            total + limite - 1
+        ) // limite
     }
+
+
+
+# =========================================
+# HELPERS EXCEL
+# =========================================
+
+def converter_valor_excel(valor):
+
+    if valor is None:
+        return None
+
+    if isinstance(valor, (int, float)):
+        return valor
+
+    if isinstance(valor, str):
+
+        texto = valor.strip()
+
+        if not texto:
+            return None
+
+        try:
+
+            normalizado = texto.replace("R$", "").strip()
+
+            if "," in normalizado:
+
+                normalizado = (
+                    normalizado
+                    .replace(".", "")
+                    .replace(",", ".")
+                )
+
+            return float(normalizado)
+
+        except (ValueError, TypeError):
+            return valor
+
+    return valor
+
+
+def converter_data_excel(valor):
+
+    if not isinstance(valor, str):
+        return valor
+
+    texto = valor.strip()
+
+    if not texto:
+        return None
+
+    formatos = [
+        "%Y-%m-%d",
+        "%Y-%m-%d %H:%M:%S",
+        "%d/%m/%Y",
+        "%d/%m/%Y %H:%M:%S"
+    ]
+
+    for formato in formatos:
+
+        try:
+
+            return datetime.strptime(
+                texto,
+                formato
+            )
+
+        except ValueError:
+            continue
+
+    return valor
+
+
+# =========================================
+# GERAÇÃO DO RELATÓRIO EXCEL
+# =========================================
+
+
+def gerar_excel_titulos(registros, filtros):
+
+    wb = Workbook()
+
+    ws = wb.active
+    ws.title = "Relatório de Títulos"
+
+    # Colunas principais (sem Chave)
+    colunas_base = [
+        "Operação",
+        "Empresa",
+        "Cessão",
+        "Data da Cessão",
+        "Cliente",
+        "CPF",
+        "Data da Solicitação",
+        "Valor da Cessão",
+        "Valor Liberado",
+        "IOF"
+    ]
+
+    # Identificar campos adicionais do JSON
+    campos_dados = []
+
+    for registro in registros:
+
+        item = row_to_dict(registro)
+
+        for campo in item["dados"].keys():
+
+            if campo not in campos_dados:
+                campos_dados.append(campo)
+
+    colunas = colunas_base + [
+        campo
+        for campo in campos_dados
+        if campo not in colunas_base
+    ]
+
+    # Cabeçalho simples na primeira linha
+    for indice, coluna in enumerate(colunas, start=1):
+
+        celula = ws.cell(
+            row=1,
+            column=indice,
+            value=coluna
+        )
+
+        celula.font = Font(bold=True)
+
+    # Preencher registros
+    for numero_linha, registro in enumerate(
+        registros,
+        start=2
+    ):
+
+        item = row_to_dict(registro)
+        dados = item["dados"]
+
+        valores = {
+
+            "Operação": item.get("operacao_id"),
+            "Empresa": item.get("empresa"),
+            "Cessão": item.get("cessao"),
+            "Data da Cessão": item.get("data_cessao"),
+
+            "Cliente": dados.get(
+                "NOME_TITULAR_CONTA"
+            ),
+
+            "CPF": dados.get("DOCUMENTO"),
+
+            "Data da Solicitação": dados.get(
+                "DATA_DA_SOLICITACAO"
+            ),
+
+            "Valor da Cessão": item.get("valor_cessao"),
+            "Valor Liberado": item.get("valor_liberado"),
+            "IOF": item.get("iof")
+        }
+
+        # Campos adicionais do JSON
+        for campo in campos_dados:
+
+            if campo not in valores:
+                valores[campo] = dados.get(campo)
+
+        for indice, coluna in enumerate(colunas, start=1):
+
+            valor = valores.get(coluna)
+
+            if (
+                "DATA" in coluna.upper()
+                or coluna == "Data da Cessão"
+            ):
+
+                valor = converter_data_excel(valor)
+
+            elif coluna in (
+                "Valor da Cessão",
+                "Valor Liberado",
+                "IOF"
+            ):
+
+                valor = converter_valor_excel(valor)
+
+            ws.cell(
+                row=numero_linha,
+                column=indice,
+                value=valor
+            )
+
+            if isinstance(valor, (datetime, date)):
+
+                ws.cell(
+                    row=numero_linha,
+                    column=indice
+                ).number_format = "DD/MM/YYYY"
+
+            if coluna in (
+                "Valor da Cessão",
+                "Valor Liberado",
+                "IOF"
+            ) and isinstance(valor, (int, float)):
+
+                ws.cell(
+                    row=numero_linha,
+                    column=indice
+                ).number_format = '"R$" #,##0.00'
+
+    # Ajustar largura das colunas
+    for indice, coluna in enumerate(colunas, start=1):
+
+        letra = get_column_letter(indice)
+
+        ws.column_dimensions[letra].width = min(
+            max(len(str(coluna)) + 4, 15),
+            35
+        )
+
+    # Filtro automático
+    ultima_coluna = get_column_letter(len(colunas))
+
+    ws.auto_filter.ref = (
+        f"A1:{ultima_coluna}{ws.max_row}"
+    )
+
+    # Congelar cabeçalho
+    ws.freeze_panes = "A2"
+
+    # Remover linhas de grade
+    ws.sheet_view.showGridLines = False
+
+    # Gerar arquivo
+    arquivo = BytesIO()
+
+    wb.save(arquivo)
+
+    arquivo.seek(0)
+
+    return arquivo
+
+
+
+# =========================================
+# EXPORTAÇÃO EXCEL
+# =========================================
+
+@router.get("/api/titulos/exportar")
+def exportar_titulos(
+    busca: Optional[str] = None,
+    empresa: Optional[str] = None,
+    cessoes: Optional[List[str]] = Query(None),
+    data_solicitacao_inicio: Optional[str] = None,
+    data_solicitacao_fim: Optional[str] = None,
+    data_cessao_inicio: Optional[str] = None,
+    data_cessao_fim: Optional[str] = None,
+    chaves: Optional[List[str]] = Query(None),
+    db: sqlite3.Connection = Depends(get_operacional_db),
+    current_user=Depends(require_viewer)
+):
+
+    chaves_normalizadas = normalizar_chaves(chaves)
+
+
+    # Validação de seleção
+    if chaves is not None and not chaves_normalizadas:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Nenhuma chave válida foi informada."
+        )
+
+    # Limite de segurança para parâmetros SQLite
+    if len(chaves_normalizadas) > 900:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Selecione no máximo 900 títulos por exportação."
+        )
+
+    # Consulta sem paginação
+    total, registros = consultar_registros_titulos(
+        db=db,
+        busca=busca,
+        empresa=empresa,
+        cessoes=cessoes,
+        data_solicitacao_inicio=data_solicitacao_inicio,
+        data_solicitacao_fim=data_solicitacao_fim,
+        data_cessao_inicio=data_cessao_inicio,
+        data_cessao_fim=data_cessao_fim,
+        chaves=chaves_normalizadas or None
+    )
+
+    if total == 0:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Nenhum título encontrado para exportação."
+        )
+
+    # Informações dos filtros
+    filtros = {
+
+        "Busca": busca,
+
+        "Empresa": empresa,
+
+        "Cessões": cessoes,
+
+        "Solicitação inicial": data_solicitacao_inicio,
+
+        "Solicitação final": data_solicitacao_fim,
+
+        "Cessão inicial": data_cessao_inicio,
+
+        "Cessão final": data_cessao_fim,
+
+        "Títulos selecionados": (
+            len(chaves_normalizadas)
+            if chaves_normalizadas
+            else None
+        )
+    }
+
+    # Gerar Excel
+    arquivo = gerar_excel_titulos(
+        registros=registros,
+        filtros=filtros
+    )
+
+    nome_arquivo = (
+        f"relatorio_titulos_"
+        f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    )
+
+    return StreamingResponse(
+
+        arquivo,
+
+        media_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+
+        headers={
+
+            "Content-Disposition": (
+                f"attachment; filename*=UTF-8''"
+                f"{quote(nome_arquivo)}"
+            ),
+
+            "Access-Control-Expose-Headers": (
+                "Content-Disposition"
+            )
+        }
+    )
 
 
 # =========================================
@@ -345,6 +942,7 @@ def detalhes_titulo(
     """, (chave,)).fetchone()
 
     if not registro:
+
         raise HTTPException(
             status_code=404,
             detail="Título não encontrado."

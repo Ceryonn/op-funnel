@@ -23,7 +23,7 @@ conn.close()
 
 '''
 
-
+'''
 import sqlite3
 from pathlib import Path
 
@@ -47,6 +47,32 @@ print("\nExemplos:")
 cursor.execute("SELECT * FROM operacoes LIMIT 2")
 
 for registro in cursor.fetchall():
+    print(registro)
+
+conn.close()
+
+
+'''
+
+import sqlite3
+from pathlib import Path
+
+db_path = Path("database/historico_cessoes 1.db")
+
+conn = sqlite3.connect(db_path)
+cursor = conn.cursor()
+
+cursor.execute("""
+    SELECT *
+    FROM operacoes
+    LIMIT 2
+""")
+
+registros = cursor.fetchall()
+
+# Exibir os registros
+for i, registro in enumerate(registros, start=1):
+    print(f"\n--- Registro {i} ---")
     print(registro)
 
 conn.close()
