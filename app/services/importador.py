@@ -11,7 +11,6 @@ from app.services.historico import (
 )
 
 
-
 def identificar_titulo(dados):
 
     dados = {
@@ -22,18 +21,28 @@ def identificar_titulo(dados):
     layout = dados.get("LAYOUT_ORIGEM")
 
     if layout == "novo" or dados.get("UNIQUEID") is not None:
+
         identificador = dados.get(
             "IDENTIFICADOR_IMPORTACAO",
             dados.get("UNIQUEID")
         )
-        return ("novo", str(identificador).strip()) if identificador else None
+
+        return (
+            "novo",
+            str(identificador).strip()
+        ) if identificador else None
 
     if layout == "legado" or dados.get("CODIGO_DA_OPERACAO") is not None:
+
         identificador = dados.get(
             "IDENTIFICADOR_IMPORTACAO",
             dados.get("CODIGO_DA_OPERACAO")
         )
-        return ("legado", str(identificador).strip()) if identificador else None
+
+        return (
+            "legado",
+            str(identificador).strip()
+        ) if identificador else None
 
     return None
 
@@ -52,6 +61,7 @@ def buscar_titulos_existentes(conn):
     for linha in resultado:
 
         try:
+
             dados = json.loads(linha.dados)
 
             identificador = identificar_titulo(dados)
@@ -63,6 +73,7 @@ def buscar_titulos_existentes(conn):
             continue
 
     return existentes
+
 
 
 def importar_registros(
@@ -88,17 +99,67 @@ def importar_registros(
         if registro.get("operacao_id") is not None
     })
 
-    # Histórico aceita múltiplos códigos no campo TEXT.
     operacao_historico = ", ".join(operacoes)
 
+    # Identifica se é uma importação em lote
+    primeiro_dado = (
+        json.loads(registros[0]["dados"])
+        if registros else {}
+    )
+
+    layout_lote = primeiro_dado.get("LAYOUT_ORIGEM") == "lote"
+
+    if layout_lote:
+
+        empresas = sorted({
+            str(r["empresa"]).strip()
+            for r in registros
+        })
+
+        cessoes = sorted({
+            str(r["cessao"]).strip()
+            for r in registros
+        })
+
+        datas = sorted({
+            str(r["data_cessao"]).strip()
+            for r in registros
+        })
+
+        empresa = ", ".join(empresas)
+        cessao = ", ".join(cessoes)
+        data_cessao = ", ".join(datas)
+
     status = "concluida"
+    historico_id = None
 
     try:
 
         with engine_historico.begin() as conn:
 
+            # 1. Cria o histórico dentro da transação
+
+            historico_id = registrar_importacao(
+                usuario_id=usuario_id,
+                usuario_nome=usuario_nome,
+                arquivo_origem=arquivo_origem,
+                empresa=empresa,
+                operacao_id=operacao_historico,
+                cessao=cessao,
+                data_cessao=data_cessao,
+                total_registros=total,
+                importados=0,
+                duplicados=0,
+                status="em_andamento",
+                erros=[],
+                conn=conn
+            )
+
+            # 2. Busca os títulos já existentes
+
             titulos_existentes = buscar_titulos_existentes(conn)
 
+            # 3. Processa os registros
 
             for registro in registros:
 
@@ -107,6 +168,7 @@ def importar_registros(
                 identificador = identificar_titulo(dados)
 
                 if not identificador:
+
                     raise ValueError(
                         "Não foi possível identificar o título."
                     )
@@ -138,6 +200,7 @@ def importar_registros(
                     continue
 
                 try:
+
                     with conn.begin_nested():
 
                         conn.execute(
@@ -157,7 +220,8 @@ def importar_registros(
                                     agio,
                                     dados,
                                     arquivo_origem,
-                                    importado_em
+                                    importado_em,
+                                    importacao_id
                                 )
                                 VALUES (
                                     :chave,
@@ -174,15 +238,20 @@ def importar_registros(
                                     :agio,
                                     :dados,
                                     :arquivo_origem,
-                                    :importado_em
+                                    :importado_em,
+                                    :importacao_id
                                 )
                             """),
-                            registro
+                            {
+                                **registro,
+                                "importacao_id": historico_id
+                            }
                         )
 
                     importados += 1
 
                     titulos_processados[identificador] = str(cessao)
+
                     titulos_existentes[identificador] = str(cessao)
 
                 except IntegrityError:
@@ -193,10 +262,13 @@ def importar_registros(
                             FROM operacoes
                             WHERE chave = :chave
                         """),
-                        {"chave": registro["chave"]}
+                        {
+                            "chave": registro["chave"]
+                        }
                     ).first()
 
                     if existente:
+
                         duplicados += 1
 
                         erros.append(
@@ -208,28 +280,54 @@ def importar_registros(
 
                     raise
 
+            # 4. Atualiza o histórico
+
+            conn.execute(
+                text("""
+                    UPDATE historico_importacoes
+                    SET
+                        importados = :importados,
+                        duplicados = :duplicados,
+                        status = 'concluida',
+                        erros = :erros
+                    WHERE id = :id
+                """),
+                {
+                    "importados": importados,
+                    "duplicados": duplicados,
+                    "erros": json.dumps(
+                        erros,
+                        ensure_ascii=False
+                    ),
+                    "id": historico_id
+                }
+            )
 
     except Exception as exc:
 
+        # A transação da importação foi revertida.
+        # Registra a falha em uma nova transação.
+
         importados = 0
+        duplicados = 0
         status = "falha"
 
         erros.append(str(exc))
 
-    historico_id = registrar_importacao(
-        usuario_id=usuario_id,
-        usuario_nome=usuario_nome,
-        arquivo_origem=arquivo_origem,
-        empresa=empresa,
-        operacao_id=operacao_historico,
-        cessao=cessao,
-        data_cessao=data_cessao,
-        total_registros=total,
-        importados=importados,
-        duplicados=duplicados,
-        status=status,
-        erros=erros
-    )
+        historico_id = registrar_importacao(
+            usuario_id=usuario_id,
+            usuario_nome=usuario_nome,
+            arquivo_origem=arquivo_origem,
+            empresa=empresa,
+            operacao_id=operacao_historico,
+            cessao=cessao,
+            data_cessao=data_cessao,
+            total_registros=total,
+            importados=0,
+            duplicados=0,
+            status=status,
+            erros=erros
+        )
 
     return {
         "historico_id": historico_id,

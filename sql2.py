@@ -23,7 +23,7 @@ conn.close()
 
 '''
 
-'''
+
 import sqlite3
 from pathlib import Path
 
@@ -76,3 +76,5 @@ for i, registro in enumerate(registros, start=1):
     print(registro)
 
 conn.close()
+
+'''

@@ -363,6 +363,7 @@ def consultar_cessoes(
 
     offset = (pagina - 1) * limite
 
+
     # -------------------------------------------------
     # RESULTADOS AGRUPADOS
     # -------------------------------------------------
@@ -371,31 +372,34 @@ def consultar_cessoes(
         f"""
         SELECT
 
+            MAX(data_cessao) AS data_cessao,
+
             empresa,
 
             cessao,
 
             COUNT(*) AS quantidade_titulos,
 
-            COUNT(DISTINCT operacao_id)
-                AS quantidade_clientes,
+            COALESCE(SUM(valor_cessao), 0)
+                AS valor_cessao_total,
 
-            MAX(data_cessao) AS data_cessao,
+            COALESCE(SUM(valor_liberado), 0)
+                AS valor_liberado_total,
 
-            COALESCE(
-                SUM(valor_cessao),
-                0
-            ) AS valor_cessao_total,
+            COALESCE(SUM(tac), 0)
+                AS tac_total,
 
-            COALESCE(
-                SUM(valor_liberado),
-                0
-            ) AS valor_liberado_total,
+            COALESCE(SUM(iof), 0)
+                AS iof_total,
 
-            COALESCE(
-                SUM(iof),
-                0
-            ) AS iof_total
+            COALESCE(SUM(fee), 0)
+                AS fee_cartos_total,
+
+            COALESCE(SUM(custo), 0)
+                AS custo_total,
+
+            COALESCE(SUM(agio), 0)
+                AS agio_total
 
         FROM operacoes
 
@@ -426,30 +430,7 @@ def consultar_cessoes(
 
     for row in registros:
 
-        resultados.append({
-
-            "empresa": row["empresa"],
-
-            "cessao": row["cessao"],
-
-            "data_cessao": row["data_cessao"],
-
-            "quantidade_titulos":
-                row["quantidade_titulos"],
-
-            "quantidade_clientes":
-                row["quantidade_clientes"],
-
-            "valor_cessao_total":
-                row["valor_cessao_total"],
-
-            "valor_liberado_total":
-                row["valor_liberado_total"],
-
-            "iof_total":
-                row["iof_total"]
-
-        })
+        resultados.append(dict(row))
 
     return {
 
@@ -461,8 +442,9 @@ def consultar_cessoes(
 
         "limite": limite,
 
-        "total_paginas":
+        "total_paginas": (
             (total + limite - 1) // limite
+        )
 
     }
 

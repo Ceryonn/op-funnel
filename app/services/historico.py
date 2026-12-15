@@ -24,7 +24,10 @@ def criar_tabela_historico():
         duplicados INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL,
         erros TEXT,
-        criado_em TEXT NOT NULL
+        criado_em TEXT NOT NULL,
+        cancelado_por_id INTEGER,
+        cancelado_por_nome TEXT,
+        cancelado_em TEXT
     )
     """
 
@@ -44,7 +47,8 @@ def registrar_importacao(
     importados,
     duplicados,
     status,
-    erros
+    erros,
+    conn=None
 ):
 
     sql = text("""
@@ -80,30 +84,41 @@ def registrar_importacao(
         )
     """)
 
-    with engine_historico.begin() as conn:
+    parametros = {
+        "usuario_id": usuario_id,
+        "usuario_nome": usuario_nome,
+        "arquivo_origem": arquivo_origem,
+        "empresa": empresa,
+        "operacao_id": str(operacao_id),
+        "cessao": str(cessao),
+        "data_cessao": str(data_cessao),
+        "total_registros": total_registros,
+        "importados": importados,
+        "duplicados": duplicados,
+        "status": status,
+        "erros": json.dumps(
+            erros,
+            ensure_ascii=False
+        ),
+        "criado_em": datetime.now(
+            timezone.utc
+        ).isoformat()
+    }
+
+    if conn is not None:
 
         resultado = conn.execute(
             sql,
-            {
-                "usuario_id": usuario_id,
-                "usuario_nome": usuario_nome,
-                "arquivo_origem": arquivo_origem,
-                "empresa": empresa,
-                "operacao_id": str(operacao_id),
-                "cessao": str(cessao),
-                "data_cessao": str(data_cessao),
-                "total_registros": total_registros,
-                "importados": importados,
-                "duplicados": duplicados,
-                "status": status,
-                "erros": json.dumps(
-                    erros,
-                    ensure_ascii=False
-                ),
-                "criado_em": datetime.now(
-                    timezone.utc
-                ).isoformat()
-            }
+            parametros
+        )
+
+        return resultado.lastrowid
+
+    with engine_historico.begin() as connection:
+
+        resultado = connection.execute(
+            sql,
+            parametros
         )
 
         return resultado.lastrowid

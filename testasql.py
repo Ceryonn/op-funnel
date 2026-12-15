@@ -30,7 +30,6 @@ finally:
     conn.close()
 
 '''
-
 '''
 import sqlite3
 
@@ -102,6 +101,7 @@ conn.close()
 '''
 
 
+'''
 import sqlite3
 
 conn = sqlite3.connect("database/op_funnel.db")
@@ -114,6 +114,101 @@ try:
         SET nivel = ?
         WHERE email = ?
     """, ("administrador", "tleao@cartos.com.br"))
+
+    print(f"Registros atualizados: {cursor.rowcount}")
+
+    conn.commit()
+
+except Exception as erro:
+    conn.rollback()
+    print(f"Erro ao atualizar registro: {erro}")
+
+finally:
+    conn.close()
+
+'''
+
+'''
+
+import sqlite3
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+conn = sqlite3.connect(DB_PATH)
+
+try:
+    conn.execute("""
+        ALTER TABLE operacoes
+        ADD COLUMN importacao_id INTEGER;
+    """)
+
+    conn.commit()
+
+    print("Coluna 'importacao_id' adicionada com sucesso!")
+
+except sqlite3.OperationalError as e:
+    print(f"Erro ao alterar a tabela: {e}")
+
+finally:
+    conn.close()
+
+'''
+
+
+'''
+import sqlite3
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+conn = sqlite3.connect(DB_PATH)
+
+try:
+    conn.execute("""
+        ALTER TABLE historico_importacoes
+        ADD COLUMN cancelado_por_id INTEGER;
+    """)
+
+    conn.execute("""
+        ALTER TABLE historico_importacoes
+        ADD COLUMN cancelado_por_nome TEXT;
+    """)
+
+    conn.execute("""
+        ALTER TABLE historico_importacoes
+        ADD COLUMN cancelado_em TEXT;
+    """)
+
+    conn.commit()
+
+    print("Colunas adicionadas com sucesso à tabela historico_importacoes!")
+
+except sqlite3.OperationalError as e:
+    conn.rollback()
+    print(f"Erro ao alterar a tabela: {e}")
+
+finally:
+    conn.close()
+
+'''
+
+import sqlite3
+
+conn = sqlite3.connect("database/op_funnel.db")
+
+try:
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE users
+        SET nivel = ?
+        WHERE email = ?
+    """, ("administrador", "jsousa@cartos.com.br"))
 
     print(f"Registros atualizados: {cursor.rowcount}")
 

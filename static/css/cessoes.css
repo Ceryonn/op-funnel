@@ -260,6 +260,8 @@
     outline: none;
 }
 
+
+
 /* =====================================================
    TABELA DE CESSÕES
 ===================================================== */
@@ -267,14 +269,31 @@
 .page-cessoes .tabela-wrapper {
     width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     border: 1px solid #E9EDF2;
     border-radius: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #B8C5D5 #F5F7FA;
+}
+
+.page-cessoes .tabela-wrapper::-webkit-scrollbar {
+    height: 9px;
+}
+
+.page-cessoes .tabela-wrapper::-webkit-scrollbar-track {
+    background: #F5F7FA;
+}
+
+.page-cessoes .tabela-wrapper::-webkit-scrollbar-thumb {
+    background: #B8C5D5;
+    border-radius: 10px;
 }
 
 #tabelaCessoes {
     width: 100%;
-    min-width: 850px;
-    border-collapse: collapse;
+    min-width: 1450px;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 12px;
     text-align: left;
 }
@@ -284,9 +303,9 @@
 }
 
 #tabelaCessoes th {
-    padding: 15px 16px;
+    padding: 15px 14px;
     color: #647186;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.3px;
@@ -295,7 +314,7 @@
 }
 
 #tabelaCessoes td {
-    padding: 15px 16px;
+    padding: 15px 14px;
     color: #475569;
     border-bottom: 1px solid #EDF0F4;
     white-space: nowrap;
@@ -320,14 +339,46 @@
     border-bottom: none;
 }
 
-#tabelaCessoes tbody td:nth-child(1) {
+/* DATA */
+#tabelaCessoes th:nth-child(1),
+#tabelaCessoes td:nth-child(1) {
+    min-width: 105px;
+}
+
+/* EMPRESA */
+#tabelaCessoes th:nth-child(2),
+#tabelaCessoes td:nth-child(2) {
+    min-width: 150px;
+}
+
+#tabelaCessoes tbody td:nth-child(2) {
     font-weight: 600;
     color: #26364B;
 }
 
-#tabelaCessoes tbody td:nth-child(2) {
+/* CESSÃO */
+#tabelaCessoes th:nth-child(3),
+#tabelaCessoes td:nth-child(3) {
+    min-width: 85px;
+}
+
+#tabelaCessoes tbody td:nth-child(3) {
     font-weight: 700;
     color: #245B96;
+}
+
+/* QUANTIDADE */
+#tabelaCessoes th:nth-child(4),
+#tabelaCessoes td:nth-child(4) {
+    min-width: 125px;
+}
+
+/* COLUNAS MONETÁRIAS */
+#tabelaCessoes th:nth-child(n+5),
+#tabelaCessoes td:nth-child(n+5) {
+    min-width: 125px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .cessao-quantidade {
@@ -346,6 +397,8 @@
     font-weight: 700;
     color: #26364B !important;
 }
+
+
 
 /* =====================================================
    LOADING
@@ -768,6 +821,21 @@ body.sidebar-open {
     .item-titulo-cessao {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+}
+
+
+
+@media (max-width: 768px) {
+
+    .page-cessoes .tabela-wrapper {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    #tabelaCessoes {
+        min-width: 1450px;
     }
 
 }

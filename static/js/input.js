@@ -8,10 +8,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const API = "/importacao";
 
+    const VALOR_LOTE = "LOTE";
+
     let operacoes = [];
     let historico = [];
     let arquivoSelecionado = null;
     let importando = false;
+    let cancelandoImportacao = false;
 
 
     // =========================================
@@ -30,7 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
         empresa: document.getElementById("empresa"),
         cessao: document.getElementById("cessao"),
         dataCessao: document.getElementById("data_cessao"),
-        formImportacao: document.getElementById("form-importacao"),
 
         // Upload
         arquivo: document.getElementById("arquivo"),
@@ -100,28 +102,19 @@ document.addEventListener("DOMContentLoaded", () => {
         elementos.modal
     ];
 
-    const idsObrigatorios = {
-    formImportacao: "form-importacao",
-    empresa: "empresa",
-    cessao: "cessao",
-    dataCessao: "data_cessao",
-    arquivo: "arquivo",
-    btnImportar: "btn-importar"
-};
+    const elementosFaltantes = elementosObrigatorios
+        .filter(elemento => !elemento);
 
-const elementosFaltantes = Object.entries(idsObrigatorios)
-    .filter(([chave]) => !elementos[chave])
-    .map(([chave, id]) => `${chave} (#${id})`);
+    if (elementosFaltantes.length) {
 
-if (elementosFaltantes.length) {
+        console.error(
+            "[OP-Funnel] Existem elementos HTML obrigatórios ausentes."
+        );
 
-    console.error(
-        "[OP-Funnel] Elementos não encontrados:",
-        elementosFaltantes
-    );
+        return;
 
-    return;
-}
+    }
+
 
     // =========================================
     // 4. FUNÇÕES AUXILIARES
@@ -375,82 +368,125 @@ if (elementosFaltantes.length) {
 
 
     // =========================================
-    // 7. CARREGAR OPERAÇÕES
+    // 7. CARREGAR EMPRESAS
     // =========================================
 
-async function carregarOperacoes() {
-
-    elementos.empresa.innerHTML = `
-        <option value="">Carregando empresas...</option>
-    `;
-
-    try {
-
-        const dados = await requisicao(
-            `${API}/operacoes`
-        );
-
-        operacoes = dados.operacoes || [];
+    async function carregarOperacoes() {
 
         elementos.empresa.innerHTML = `
-            <option value="">Selecione uma empresa</option>
+            <option value="">Carregando empresas...</option>
         `;
 
-        operacoes.forEach(item => {
+        try {
 
-            const option = document.createElement("option");
+            const dados = await requisicao(
+                `${API}/operacoes`
+            );
 
-            option.value = item.empresa;
-            option.textContent = item.nome;
-
-            elementos.empresa.appendChild(option);
-
-        });
-
-        if (!operacoes.length) {
+            operacoes = dados.operacoes || [];
 
             elementos.empresa.innerHTML = `
-                <option value="">Nenhuma empresa cadastrada</option>
+                <option value="">Selecione uma empresa</option>
+                <option value="LOTE">LOTE</option>
             `;
+
+            operacoes.forEach(item => {
+
+                const option = document.createElement("option");
+
+                option.value = item.empresa;
+                option.textContent = item.nome;
+
+                elementos.empresa.appendChild(option);
+
+            });
+
+        } catch (erro) {
+
+            console.error(
+                "[OP-Funnel] Erro ao carregar empresas:",
+                erro
+            );
+
+            elementos.empresa.innerHTML = `
+                <option value="">Erro ao carregar empresas</option>
+                <option value="LOTE">LOTE</option>
+            `;
+
+            mostrarFeedback(
+                "Não foi possível carregar as empresas.",
+                "error"
+            );
 
         }
 
-    } catch (erro) {
+    }
 
-        console.error(
-            "[OP-Funnel] Erro ao carregar empresas:",
-            erro
-        );
 
-        elementos.empresa.innerHTML = `
-            <option value="">Erro ao carregar empresas</option>
-        `;
+    // =========================================
+    // 8. IDENTIFICAR MODO DE IMPORTAÇÃO
+    // =========================================
 
-        mostrarFeedback(
-            "Não foi possível carregar as empresas.",
-            "error"
-        );
+    function importacaoEmLote() {
+
+        return elementos.empresa.value === VALOR_LOTE;
 
     }
 
-}
 
-// =========================================
-// 8. IDENTIFICAR EMPRESA SELECIONADA
-// =========================================
+    function atualizarModoImportacao() {
 
-elementos.empresa.addEventListener("change", () => {
+        const lote = importacaoEmLote();
 
-    const empresaSelecionada = elementos.empresa.value;
+        const containerCessaoData = elementos.cessao.closest(
+            ".import-form-grid"
+        );
 
-    console.log(
-        "[OP-Funnel] Empresa selecionada:",
-        empresaSelecionada
-    );
+        if (containerCessaoData) {
 
-});
+            containerCessaoData.classList.toggle(
+                "hidden",
+                lote
+            );
+
+        }
+
+        elementos.cessao.required = !lote;
+        elementos.dataCessao.required = !lote;
+
+        elementos.cessao.disabled = lote;
+        elementos.dataCessao.disabled = lote;
+
+        if (lote) {
+
+            elementos.cessao.value = "";
+            elementos.dataCessao.value = "";
+
+            console.log(
+                "[OP-Funnel] Modo de importação em lote ativado."
+            );
+
+        } else {
+
+            console.log(
+                "[OP-Funnel] Modo de importação individual ativado."
+            );
+
+        }
+
+    }
 
 
+    elementos.empresa.addEventListener("change", () => {
+
+        atualizarModoImportacao();
+
+        console.log(
+            "[OP-Funnel] Empresa selecionada:",
+            elementos.empresa.value
+        );
+
+    });
 
     // =========================================
     // 9. NAVEGAÇÃO ENTRE ABAS
@@ -491,6 +527,10 @@ elementos.empresa.addEventListener("change", () => {
                 aba === "historico"
             );
 
+            if (aba === "historico") {
+                carregarHistorico();
+            }
+
         });
 
     });
@@ -507,9 +547,7 @@ elementos.empresa.addEventListener("change", () => {
         );
 
         if (notificacao) {
-
             notificacao.classList.remove("show");
-
         }
 
     }
@@ -681,7 +719,7 @@ elementos.empresa.addEventListener("change", () => {
         if (!elementos.empresa.value.trim()) {
 
             mostrarFeedback(
-                "Selecione uma empresa.",
+                "Selecione uma empresa ou LOTE.",
                 "error"
             );
 
@@ -691,58 +729,36 @@ elementos.empresa.addEventListener("change", () => {
 
         }
 
-        const indice = Number(
-            elementos.empresa.value
-        );
+        // No modo lote, empresa, cessão e data
+        // serão identificadas diretamente pela planilha.
 
-        
-        if (!elementos.empresa.value.trim()) {
+        if (!importacaoEmLote()) {
 
-            mostrarFeedback(
-                "Selecione uma empresa.",
-                "error"
-            );
+            if (!elementos.cessao.value.trim()) {
 
-            elementos.empresa.focus();
+                mostrarFeedback(
+                    "Informe a identificação da cessão.",
+                    "error"
+                );
 
-            return false;
+                elementos.cessao.focus();
 
-        }
+                return false;
 
-        if (!elementos.empresa.value.trim()) {
+            }
 
-            mostrarFeedback(
-                "A empresa não foi identificada.",
-                "error"
-            );
+            if (!elementos.dataCessao.value) {
 
-            return false;
+                mostrarFeedback(
+                    "Informe a data da cessão.",
+                    "error"
+                );
 
-        }
+                elementos.dataCessao.focus();
 
-        if (!elementos.cessao.value.trim()) {
+                return false;
 
-            mostrarFeedback(
-                "Informe a identificação da cessão.",
-                "error"
-            );
-
-            elementos.cessao.focus();
-
-            return false;
-
-        }
-
-        if (!elementos.dataCessao.value) {
-
-            mostrarFeedback(
-                "Informe a data da cessão.",
-                "error"
-            );
-
-            elementos.dataCessao.focus();
-
-            return false;
+            }
 
         }
 
@@ -780,7 +796,6 @@ elementos.empresa.addEventListener("change", () => {
             resultado.duplicados
         );
 
-
         // Indicadores
 
         elementos.resultadoTotal.textContent =
@@ -792,13 +807,11 @@ elementos.empresa.addEventListener("change", () => {
         elementos.resultadoDuplicados.textContent =
             formatarNumero(duplicados);
 
-
         // Mensagem
 
         elementos.resultadoMensagem.textContent =
             resultado.mensagem ||
             "O processamento da planilha foi finalizado.";
-
 
         // Status
 
@@ -831,7 +844,6 @@ elementos.empresa.addEventListener("change", () => {
         elementos.resultadoStatus.className =
             `badge ${classeStatus}`;
 
-
         // Ocorrências
 
         const erros = obterErros(resultado.erros);
@@ -858,17 +870,13 @@ elementos.empresa.addEventListener("change", () => {
 
         }
 
-
         // Mostrar resultado
 
         elementos.resultado.classList.remove("hidden");
 
         elementos.resultado.scrollIntoView({
-
             behavior: "smooth",
-
             block: "start"
-
         });
 
     }
@@ -886,25 +894,25 @@ elementos.empresa.addEventListener("change", () => {
 
         if (!validarFormulario()) return;
 
-
-
-        // FormData compatível com o FastAPI
+        const lote = importacaoEmLote();
 
         const formData = new FormData();
 
         formData.append(
             "empresa",
-            elementos.empresa.value.trim()
+            lote ? "LOTE" : elementos.empresa.value.trim()
         );
 
         formData.append(
             "cessao",
-            elementos.cessao.value.trim()
+            lote ? "LOTE" : elementos.cessao.value.trim()
         );
 
         formData.append(
             "data_cessao",
-            elementos.dataCessao.value
+            lote
+                ? "2000-01-01"
+                : elementos.dataCessao.value
         );
 
         formData.append(
@@ -917,7 +925,6 @@ elementos.empresa.addEventListener("change", () => {
 
         elementos.resultado.classList.add("hidden");
 
-
         try {
 
             const resultado = await requisicao(
@@ -928,13 +935,9 @@ elementos.empresa.addEventListener("change", () => {
                 }
             );
 
-
             exibirResultado(resultado);
 
             limparArquivo();
-
-
-            // Atualizar histórico após a importação
 
             await carregarHistorico();
 
@@ -942,7 +945,6 @@ elementos.empresa.addEventListener("change", () => {
                 "Importação processada com sucesso.",
                 "success"
             );
-
 
         } catch (erro) {
 
@@ -978,601 +980,647 @@ elementos.empresa.addEventListener("change", () => {
     });
 
 
-        // =========================================
-    // 19. STATUS DAS IMPORTAÇÕES
-    // =========================================
+    
+// =========================================
+// 19. STATUS DAS IMPORTAÇÕES
+// =========================================
 
-    function obterClasseStatus(status) {
+function obterClasseStatus(status) {
 
-        const normalizado = normalizarTexto(status);
+    const normalizado = normalizarTexto(status);
 
-        if (
-            normalizado.includes("erro") ||
-            normalizado.includes("falha")
-        ) {
-
-            return "badge-danger";
-
-        }
-
-        if (
-            normalizado.includes("parcial") ||
-            normalizado.includes("aviso")
-        ) {
-
-            return "badge-warning";
-
-        }
-
-        if (
-            normalizado.includes("sucesso") ||
-            normalizado.includes("concluido")
-        ) {
-
-            return "badge-success";
-
-        }
-
-        return "badge-neutral";
-
+    if (
+        normalizado.includes("erro") ||
+        normalizado.includes("falha")
+    ) {
+        return "badge-danger";
     }
 
+    if (
+        normalizado.includes("parcial") ||
+        normalizado.includes("aviso")
+    ) {
+        return "badge-warning";
+    }
 
-    // =========================================
-    // 20. CARREGAR HISTÓRICO
-    // =========================================
+    if (normalizado.includes("cancelado")) {
+        return "badge-neutral";
+    }
 
-    async function carregarHistorico() {
+    if (
+        normalizado.includes("sucesso") ||
+        normalizado.includes("concluido")
+    ) {
+        return "badge-success";
+    }
+
+    return "badge-neutral";
+}
+
+
+// =========================================
+// 20. CARREGAR HISTÓRICO
+// =========================================
+
+async function carregarHistorico() {
+
+    elementos.historicoBody.innerHTML = `
+        <tr>
+            <td colspan="8" class="text-center">
+                Carregando histórico...
+            </td>
+        </tr>
+    `;
+
+    elementos.historicoVazio.classList.add("hidden");
+
+    try {
+
+        const dados = await requisicao(
+            `${API}/historico`
+        );
+
+        historico = dados.historico || [];
+
+        renderizarHistorico();
+
+    } catch (erro) {
+
+        console.error(
+            "[OP-Funnel] Erro ao carregar histórico:",
+            erro
+        );
 
         elementos.historicoBody.innerHTML = `
             <tr>
                 <td colspan="8" class="text-center">
-                    Carregando histórico...
+                    Erro ao carregar histórico.
                 </td>
             </tr>
         `;
 
         elementos.historicoVazio.classList.add("hidden");
 
-        try {
+        throw erro;
+    }
+}
 
-            const dados = await requisicao(
-                `${API}/historico`
-            );
 
-            historico = dados.historico || [];
+// =========================================
+// 21. RENDERIZAR HISTÓRICO
+// =========================================
 
-            renderizarHistorico();
+function renderizarHistorico() {
 
-        } catch (erro) {
+    const filtro = normalizarTexto(
+        elementos.filtroHistorico.value
+    );
 
-            console.error(
-                "[OP-Funnel] Erro ao carregar histórico:",
-                erro
-            );
+    const registrosFiltrados = historico.filter(registro => {
+
+        const campos = [
+            registro.id,
+            registro.usuario_nome,
+            registro.arquivo_origem,
+            registro.empresa,
+            registro.operacao_id,
+            registro.cessao,
+            registro.status
+        ];
+
+        return campos.some(campo => {
+            return normalizarTexto(campo).includes(filtro);
+        });
+    });
+
+    elementos.historicoBody.innerHTML = "";
+
+    if (!registrosFiltrados.length) {
+
+        if (!historico.length && !filtro) {
+
+            elementos.historicoVazio.classList.remove("hidden");
+
+        } else {
+
+            elementos.historicoVazio.classList.add("hidden");
 
             elementos.historicoBody.innerHTML = `
                 <tr>
                     <td colspan="8" class="text-center">
-                        Erro ao carregar histórico.
+                        Nenhuma importação encontrada.
                     </td>
                 </tr>
             `;
-
-            elementos.historicoVazio.classList.add("hidden");
-
-            throw erro;
-
         }
 
+        return;
     }
 
+    elementos.historicoVazio.classList.add("hidden");
 
-    // =========================================
-    // 21. RENDERIZAR HISTÓRICO
-    // =========================================
+    registrosFiltrados.forEach(registro => {
 
-    function renderizarHistorico() {
+        const tr = document.createElement("tr");
 
-        const filtro = normalizarTexto(
-            elementos.filtroHistorico.value
+        const statusClasse = obterClasseStatus(
+            registro.status
         );
 
-
-        // Aplicar pesquisa
-
-        const registrosFiltrados = historico.filter(registro => {
-
-            const campos = [
-
-                registro.id,
-                registro.usuario_nome,
-                registro.arquivo_origem,
-                registro.empresa,
-                registro.operacao_id,
-                registro.cessao,
-                registro.status
-
-            ];
-
-            return campos.some(campo => {
-
-                return normalizarTexto(campo).includes(filtro);
-
-            });
-
-        });
-
-
-        elementos.historicoBody.innerHTML = "";
-
-
-        // Nenhum registro
-
-        if (!registrosFiltrados.length) {
-
-            if (!historico.length && !filtro) {
-
-                elementos.historicoVazio.classList.remove("hidden");
-
-            } else {
-
-                elementos.historicoVazio.classList.add("hidden");
-
-                elementos.historicoBody.innerHTML = `
-                    <tr>
-                        <td colspan="8" class="text-center">
-                            Nenhuma importação encontrada.
-                        </td>
-                    </tr>
-                `;
-
-            }
-
-            return;
-
-        }
-
-
-        elementos.historicoVazio.classList.add("hidden");
-
-
-        // Montar linhas
-
-        registrosFiltrados.forEach(registro => {
-
-            const tr = document.createElement("tr");
-
-            const statusClasse = obterClasseStatus(
-                registro.status
-            );
-
-
-            tr.innerHTML = `
-
-                <td>
-                    <strong>
-                        #${escaparHTML(registro.id)}
-                    </strong>
-                </td>
-
-                <td>
-                    ${formatarDataHora(registro.criado_em)}
-                </td>
-
-                <td>
-                    <strong>
-                        ${escaparHTML(registro.empresa || "—")}
-                    </strong>
-
-                    <br>
-
-                    <span class="text-muted">
-                        ${escaparHTML(registro.operacao_id || "—")}
-                    </span>
-                </td>
-
-                <td>
-                    ${escaparHTML(registro.cessao || "—")}
-                </td>
-
-                <td>
-                    <span title="${escaparHTML(registro.arquivo_origem || "")}">
-                        ${escaparHTML(registro.arquivo_origem || "—")}
-                    </span>
-                </td>
-
-                <td>
-                    ${formatarNumero(registro.total_registros)}
-                </td>
-
-                <td>
-                    <span class="badge ${statusClasse}">
-                        ${escaparHTML(registro.status || "—")}
-                    </span>
-                </td>
-
-                <td>
-                    <button
-                        type="button"
-                        class="btn btn-secondary btn-detalhes"
-                        data-id="${Number(registro.id)}"
-                    >
-                        Detalhes
-                    </button>
-                </td>
-
-            `;
-
-            elementos.historicoBody.appendChild(tr);
-
-        });
-
-    }
-
-
-    // =========================================
-    // 22. PESQUISAR HISTÓRICO
-    // =========================================
-
-    elementos.filtroHistorico.addEventListener(
-        "input",
-        renderizarHistorico
-    );
-
-
-    // =========================================
-    // 23. ATUALIZAR HISTÓRICO
-    // =========================================
-
-    elementos.btnAtualizarHistorico.addEventListener(
-        "click",
-        async () => {
-
-            elementos.btnAtualizarHistorico.disabled = true;
-
-            elementos.btnAtualizarHistorico.textContent =
-                "Atualizando...";
-
-            try {
-
-                await carregarHistorico();
-
-                notificar(
-                    "Histórico atualizado.",
-                    "success"
-                );
-
-            } catch {
-
-                notificar(
-                    "Não foi possível atualizar o histórico.",
-                    "error"
-                );
-
-            } finally {
-
-                elementos.btnAtualizarHistorico.disabled = false;
-
-                elementos.btnAtualizarHistorico.textContent =
-                    "↻ Atualizar";
-
-            }
-
-        }
-    );
-
-
-    // =========================================
-    // 24. ABRIR MODAL
-    // =========================================
-
-    function abrirModal() {
-
-        elementos.modal.classList.remove("hidden");
-
-        elementos.modal.setAttribute(
-            "aria-hidden",
-            "false"
-        );
-
-        document.body.style.overflow = "hidden";
-
-    }
-
-
-    // =========================================
-    // 25. FECHAR MODAL
-    // =========================================
-
-    function fecharModal() {
-
-        elementos.modal.classList.add("hidden");
-
-        elementos.modal.setAttribute(
-            "aria-hidden",
-            "true"
-        );
-
-        document.body.style.overflow = "";
-
-    }
-
-
-    elementos.btnFecharModal.addEventListener(
-        "click",
-        fecharModal
-    );
-
-
-    elementos.btnFecharModalFooter.addEventListener(
-        "click",
-        fecharModal
-    );
-
-
-    // Fechar clicando fora do conteúdo
-
-    elementos.modal.addEventListener("click", event => {
-
-        if (event.target === elementos.modal) {
-
-            fecharModal();
-
-        }
-
+        tr.innerHTML = `
+
+            <td>
+                <strong>
+                    #${escaparHTML(registro.id)}
+                </strong>
+            </td>
+
+            <td>
+                ${formatarDataHora(registro.criado_em)}
+            </td>
+
+            <td>
+                <strong>
+                    ${escaparHTML(registro.empresa || "—")}
+                </strong>
+
+                <br>
+
+                <span class="text-muted">
+                    ${escaparHTML(registro.operacao_id || "—")}
+                </span>
+            </td>
+
+            <td>
+                ${escaparHTML(registro.cessao || "—")}
+            </td>
+
+            <td>
+                <span title="${escaparHTML(registro.arquivo_origem || "")}">
+                    ${escaparHTML(registro.arquivo_origem || "—")}
+                </span>
+            </td>
+
+            <td>
+                ${formatarNumero(registro.total_registros)}
+            </td>
+
+            <td>
+                <span class="badge ${statusClasse}">
+                    ${escaparHTML(registro.status || "—")}
+                </span>
+            </td>
+
+            <td>
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-detalhes"
+                    data-id="${Number(registro.id)}"
+                >
+                    Detalhes
+                </button>
+
+                ${
+                    normalizarTexto(registro.status) === "concluida"
+                    && numeroSeguro(registro.importados) > 0
+                    ? `
+                        <button
+                            type="button"
+                            class="btn btn-danger btn-cancelar-importacao"
+                            data-id="${Number(registro.id)}"
+                            title="Excluir os registros deste lote"
+                        >
+                            Excluir lote
+                        </button>
+                    `
+                    : ""
+                }
+            </td>
+        `;
+
+        elementos.historicoBody.appendChild(tr);
     });
+}
 
 
-    // Fechar pressionando ESC
+// =========================================
+// 22. PESQUISAR HISTÓRICO
+// =========================================
 
-    document.addEventListener("keydown", event => {
-
-        if (
-            event.key === "Escape" &&
-            !elementos.modal.classList.contains("hidden")
-        ) {
-
-            fecharModal();
-
-        }
-
-    });
+elementos.filtroHistorico.addEventListener(
+    "input",
+    renderizarHistorico
+);
 
 
-    // =========================================
-    // 26. PREENCHER CAMPO DO MODAL
-    // =========================================
+// =========================================
+// 23. EXCLUIR LOTE DE IMPORTAÇÃO
+// =========================================
 
-    function preencherDetalhe(elemento, valor) {
+async function cancelarImportacao(importacaoId, botao) {
 
-        elemento.textContent =
-            valor !== null && valor !== undefined && valor !== ""
-                ? valor
-                : "—";
+    if (cancelandoImportacao) return;
 
+    const registro = historico.find(
+        item => Number(item.id) === Number(importacaoId)
+    );
+
+    if (!registro) {
+
+        mostrarFeedback(
+            "Importação não encontrada no histórico.",
+            "error"
+        );
+
+        return;
     }
 
+    const confirmacao = window.confirm(
+        `ATENÇÃO!\n\n` +
+        `Você está prestes a excluir os registros importados deste lote.\n\n` +
+        `Empresa: ${registro.empresa || "—"}\n` +
+        `Cessão: ${registro.cessao || "—"}\n` +
+        `Arquivo: ${registro.arquivo_origem || "—"}\n` +
+        `Registros importados: ${formatarNumero(registro.importados)}\n\n` +
+        `Essa operação não poderá ser desfeita.\n` +
+        `O histórico será mantido com status "cancelado pelo usuário".\n\n` +
+        `Deseja realmente continuar?`
+    );
 
-    // =========================================
-    // 27. RENDERIZAR DETALHES
-    // =========================================
+    if (!confirmacao) return;
 
-    function renderizarDetalhes(dados) {
+    cancelandoImportacao = true;
 
-        // Identificação
+    const textoOriginal = botao.textContent;
 
-        preencherDetalhe(
-            elementos.detalheId,
-            `#${dados.id}`
+    botao.disabled = true;
+    botao.textContent = "Excluindo...";
+
+    try {
+
+        const resultado = await requisicao(
+            `${API}/historico/${importacaoId}/cancelar`,
+            {
+                method: "POST"
+            }
         );
 
-
-        // Responsável
-
-        preencherDetalhe(
-            elementos.detalheUsuario,
-            dados.usuario_nome
+        notificar(
+            resultado.mensagem ||
+            "Lote excluído e histórico atualizado com sucesso.",
+            "success"
         );
 
+        await carregarHistorico();
 
-        // Operação
+    } catch (erro) {
 
-        preencherDetalhe(
-            elementos.detalheEmpresa,
-            dados.empresa
+        console.error(
+            "[OP-Funnel] Erro ao excluir lote:",
+            erro
         );
 
-        preencherDetalhe(
-            elementos.detalheOperacao,
-            dados.operacao_id
+        mostrarFeedback(
+            `Não foi possível excluir o lote: ${erro.message}`,
+            "error"
         );
 
+        botao.disabled = false;
+        botao.textContent = textoOriginal;
 
-        // Cessão
+    } finally {
 
-        preencherDetalhe(
-            elementos.detalheCessao,
-            dados.cessao
-        );
-
-        preencherDetalhe(
-            elementos.detalheDataCessao,
-            formatarData(dados.data_cessao)
-        );
-
-
-        // Indicadores
-
-        preencherDetalhe(
-            elementos.detalheTotal,
-            formatarNumero(dados.total_registros)
-        );
-
-        preencherDetalhe(
-            elementos.detalheImportados,
-            formatarNumero(dados.importados)
-        );
-
-        preencherDetalhe(
-            elementos.detalheDuplicados,
-            formatarNumero(dados.duplicados)
-        );
-
-
-        // Status
-
-        preencherDetalhe(
-            elementos.detalheStatus,
-            dados.status
-        );
-
-        elementos.detalheStatus.className =
-            `badge ${obterClasseStatus(dados.status)}`;
-
-
-        // Arquivo
-
-        preencherDetalhe(
-            elementos.detalheArquivo,
-            dados.arquivo_origem
-        );
-
-
-        // Erros
-
-        const erros = obterErros(dados.erros);
-
-        elementos.detalheErros.innerHTML = "";
-
-        if (erros.length) {
-
-            erros.forEach(erro => {
-
-                const li = document.createElement("li");
-
-                li.textContent = erro;
-
-                elementos.detalheErros.appendChild(li);
-
-            });
-
-            elementos.detalheErrosContainer.classList.remove("hidden");
-
-        } else {
-
-            elementos.detalheErrosContainer.classList.add("hidden");
-
-        }
-
+        cancelandoImportacao = false;
     }
+}
 
 
-    // =========================================
-    // 28. CONSULTAR DETALHES DA IMPORTAÇÃO
-    // =========================================
+// =========================================
+// 24. EVENTOS DOS BOTÕES DO HISTÓRICO
+// =========================================
 
-    async function consultarDetalhes(importacaoId) {
+elementos.historicoBody.addEventListener(
+    "click",
+    event => {
 
-        elementos.modalLoading.textContent =
-            "Carregando detalhes...";
+        const botaoDetalhes = event.target.closest(
+            ".btn-detalhes"
+        );
 
-        elementos.modalLoading.classList.remove("hidden");
+        const botaoCancelar = event.target.closest(
+            ".btn-cancelar-importacao"
+        );
 
-        elementos.modalConteudo.classList.add("hidden");
-
-        abrirModal();
-
-        try {
-
-            const dados = await requisicao(
-                `${API}/historico/${importacaoId}`
-            );
-
-            renderizarDetalhes(dados);
-
-            elementos.modalLoading.classList.add("hidden");
-
-            elementos.modalConteudo.classList.remove("hidden");
-
-        } catch (erro) {
-
-            console.error(
-                "[OP-Funnel] Erro ao consultar importação:",
-                erro
-            );
-
-            elementos.modalLoading.textContent =
-                `Não foi possível carregar os detalhes: ${erro.message}`;
-
-            elementos.modalLoading.classList.remove("hidden");
-
-            elementos.modalConteudo.classList.add("hidden");
-
-        }
-
-    }
-
-
-    // =========================================
-    // 29. EVENTO DOS BOTÕES DE DETALHES
-    // =========================================
-
-    elementos.historicoBody.addEventListener(
-        "click",
-        event => {
-
-            const botao = event.target.closest(
-                ".btn-detalhes"
-            );
-
-            if (!botao) return;
+        if (botaoDetalhes) {
 
             const importacaoId = Number(
-                botao.dataset.id
+                botaoDetalhes.dataset.id
             );
 
             if (
                 !Number.isInteger(importacaoId) ||
                 importacaoId <= 0
             ) {
-
                 return;
-
             }
 
             consultarDetalhes(importacaoId);
 
+            return;
         }
+
+        if (botaoCancelar) {
+
+            const importacaoId = Number(
+                botaoCancelar.dataset.id
+            );
+
+            if (
+                !Number.isInteger(importacaoId) ||
+                importacaoId <= 0
+            ) {
+                return;
+            }
+
+            cancelarImportacao(
+                importacaoId,
+                botaoCancelar
+            );
+        }
+    }
+);
+
+
+// =========================================
+// 25. ATUALIZAR HISTÓRICO
+// =========================================
+
+elementos.btnAtualizarHistorico.addEventListener(
+    "click",
+    async () => {
+
+        elementos.btnAtualizarHistorico.disabled = true;
+
+        elementos.btnAtualizarHistorico.textContent =
+            "Atualizando...";
+
+        try {
+
+            await carregarHistorico();
+
+            notificar(
+                "Histórico atualizado.",
+                "success"
+            );
+
+        } catch {
+
+            notificar(
+                "Não foi possível atualizar o histórico.",
+                "error"
+            );
+
+        } finally {
+
+            elementos.btnAtualizarHistorico.disabled = false;
+
+            elementos.btnAtualizarHistorico.textContent =
+                "↻ Atualizar";
+        }
+    }
+);
+
+
+// =========================================
+// 26. ABRIR MODAL
+// =========================================
+
+function abrirModal() {
+
+    elementos.modal.classList.remove("hidden");
+
+    elementos.modal.setAttribute(
+        "aria-hidden",
+        "false"
     );
 
+    document.body.style.overflow = "hidden";
+}
 
-    // =========================================
-    // 30. INICIALIZAÇÃO
-    // =========================================
 
-    async function inicializar() {
+// =========================================
+// 27. FECHAR MODAL
+// =========================================
 
-        await Promise.allSettled([
+function fecharModal() {
 
-            carregarOperacoes(),
+    elementos.modal.classList.add("hidden");
 
-            carregarHistorico()
+    elementos.modal.setAttribute(
+        "aria-hidden",
+        "true"
+    );
 
-        ]);
+    document.body.style.overflow = "";
+}
 
-        console.log(
-            "[OP-Funnel] Módulo de importação inicializado."
+
+elementos.btnFecharModal.addEventListener(
+    "click",
+    fecharModal
+);
+
+
+elementos.btnFecharModalFooter.addEventListener(
+    "click",
+    fecharModal
+);
+
+
+elementos.modal.addEventListener("click", event => {
+
+    if (event.target === elementos.modal) {
+        fecharModal();
+    }
+});
+
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.key === "Escape" &&
+        !elementos.modal.classList.contains("hidden")
+    ) {
+        fecharModal();
+    }
+});
+
+
+// =========================================
+// 28. PREENCHER CAMPO DO MODAL
+// =========================================
+
+function preencherDetalhe(elemento, valor) {
+
+    elemento.textContent =
+        valor !== null && valor !== undefined && valor !== ""
+            ? valor
+            : "—";
+}
+
+
+// =========================================
+// 29. RENDERIZAR DETALHES
+// =========================================
+
+function renderizarDetalhes(dados) {
+
+    preencherDetalhe(
+        elementos.detalheId,
+        `#${dados.id}`
+    );
+
+    preencherDetalhe(
+        elementos.detalheUsuario,
+        dados.usuario_nome
+    );
+
+    preencherDetalhe(
+        elementos.detalheEmpresa,
+        dados.empresa
+    );
+
+    preencherDetalhe(
+        elementos.detalheOperacao,
+        dados.operacao_id
+    );
+
+    preencherDetalhe(
+        elementos.detalheCessao,
+        dados.cessao
+    );
+
+    preencherDetalhe(
+        elementos.detalheDataCessao,
+        formatarData(dados.data_cessao)
+    );
+
+    preencherDetalhe(
+        elementos.detalheTotal,
+        formatarNumero(dados.total_registros)
+    );
+
+    preencherDetalhe(
+        elementos.detalheImportados,
+        formatarNumero(dados.importados)
+    );
+
+    preencherDetalhe(
+        elementos.detalheDuplicados,
+        formatarNumero(dados.duplicados)
+    );
+
+    preencherDetalhe(
+        elementos.detalheStatus,
+        dados.status
+    );
+
+    elementos.detalheStatus.className =
+        `badge ${obterClasseStatus(dados.status)}`;
+
+    preencherDetalhe(
+        elementos.detalheArquivo,
+        dados.arquivo_origem
+    );
+
+    const erros = obterErros(dados.erros);
+
+    elementos.detalheErros.innerHTML = "";
+
+    if (erros.length) {
+
+        erros.forEach(erro => {
+
+            const li = document.createElement("li");
+
+            li.textContent = erro;
+
+            elementos.detalheErros.appendChild(li);
+        });
+
+        elementos.detalheErrosContainer.classList.remove("hidden");
+
+    } else {
+
+        elementos.detalheErrosContainer.classList.add("hidden");
+    }
+}
+
+
+// =========================================
+// 30. CONSULTAR DETALHES DA IMPORTAÇÃO
+// =========================================
+
+async function consultarDetalhes(importacaoId) {
+
+    elementos.modalLoading.textContent =
+        "Carregando detalhes...";
+
+    elementos.modalLoading.classList.remove("hidden");
+
+    elementos.modalConteudo.classList.add("hidden");
+
+    abrirModal();
+
+    try {
+
+        const dados = await requisicao(
+            `${API}/historico/${importacaoId}`
         );
 
+        renderizarDetalhes(dados);
+
+        elementos.modalLoading.classList.add("hidden");
+
+        elementos.modalConteudo.classList.remove("hidden");
+
+    } catch (erro) {
+
+        console.error(
+            "[OP-Funnel] Erro ao consultar importação:",
+            erro
+        );
+
+        elementos.modalLoading.textContent =
+            `Não foi possível carregar os detalhes: ${erro.message}`;
+
+        elementos.modalLoading.classList.remove("hidden");
+
+        elementos.modalConteudo.classList.add("hidden");
     }
+}
 
 
-    inicializar();
+// =========================================
+// 31. INICIALIZAÇÃO
+// =========================================
+
+async function inicializar() {
+
+    await Promise.allSettled([
+
+        carregarOperacoes(),
+
+        carregarHistorico()
+
+    ]);
+
+    console.log(
+        "[OP-Funnel] Módulo de importação inicializado."
+    );
+}
 
 
-    // =========================================
-    // FIM DO INPUT.JS
-    // =========================================
+inicializar();
 
 });

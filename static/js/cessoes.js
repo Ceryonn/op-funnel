@@ -301,6 +301,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 `${API_URL}?${query}`
             );
 
+            console.log("RESPOSTA COMPLETA DA API:", dados);
+
+            if (!dados || typeof dados !== "object") {
+                throw new Error(
+                    "A API retornou uma resposta vazia ou inválida."
+                );
+            }
+
+            state.cessoes = dados.resultados || [];
+
+
             state.cessoes = dados.resultados || [];
 
             state.total = dados.total || 0;
@@ -335,9 +346,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-    // =====================================================
-    // RENDERIZAÇÃO DA TABELA
-    // =====================================================
+
+
 
     function renderizarTabela() {
 
@@ -360,16 +370,28 @@ document.addEventListener("DOMContentLoaded", () => {
             const quantidade =
                 Number(cessao.quantidade_titulos || 0);
 
-            const valorTotal =
+            const data = cessao.data_cessao || "-";
+
+            const valorCessao =
                 cessao.valor_cessao_total || 0;
 
             const valorLiberado =
                 cessao.valor_liberado_total || 0;
 
+            const tacTotal =
+                cessao.tac_total || 0;
+
             const iofTotal =
                 cessao.iof_total || 0;
 
-            const data = cessao.data_cessao || "-";
+            const feeCartos =
+                cessao.fee_cartos_total || 0;
+
+            const custoTotal =
+                cessao.custo_total || 0;
+
+            const agioTotal =
+                cessao.agio_total || 0;
 
             return `
                 <tr
@@ -381,36 +403,63 @@ document.addEventListener("DOMContentLoaded", () => {
                     aria-label="Visualizar títulos da cessão ${escaparHTML(numeroCessao)}"
                 >
 
+                    <!-- DATA -->
+                    <td>
+                        ${formatarData(data)}
+                    </td>
+
+                    <!-- EMPRESA -->
                     <td>
                         ${escaparHTML(empresa)}
                     </td>
 
+                    <!-- CESSÃO -->
                     <td>
                         <strong>
                             ${escaparHTML(numeroCessao)}
                         </strong>
                     </td>
 
+                    <!-- QUANTIDADE DE TÍTULOS -->
                     <td>
                         <span class="cessao-quantidade">
                             ${quantidade.toLocaleString("pt-BR")}
                         </span>
                     </td>
 
-                    <td>
-                        ${formatarData(data)}
-                    </td>
-
+                    <!-- VALOR CESSÃO -->
                     <td class="cessao-valor">
-                        ${formatarMoeda(valorTotal)}
+                        ${formatarMoeda(valorCessao)}
                     </td>
 
+                    <!-- LIBERADO -->
                     <td>
                         ${formatarMoeda(valorLiberado)}
                     </td>
 
+                    <!-- TAC -->
+                    <td>
+                        ${formatarMoeda(tacTotal)}
+                    </td>
+
+                    <!-- IOF -->
                     <td>
                         ${formatarMoeda(iofTotal)}
+                    </td>
+
+                    <!-- FEE CARTOS -->
+                    <td>
+                        ${formatarMoeda(feeCartos)}
+                    </td>
+
+                    <!-- CUSTO -->
+                    <td>
+                        ${formatarMoeda(custoTotal)}
+                    </td>
+
+                    <!-- ÁGIO -->
+                    <td>
+                        ${formatarMoeda(agioTotal)}
                     </td>
 
                 </tr>

@@ -22,6 +22,26 @@ COLUNAS_LEGADO = {
     "EMPRESA"
 }
 
+COLUNAS_LOTE = {
+    "UNIQUEID",
+    "COD_OPERACAO",
+    "CREDOR",
+    "DOCUMENTO",
+    "NOME_TITULAR_CONTA",
+    "TOTAL_DO_EMPRESTIMO",
+    "VALOR_LIBERADO",
+    "TAC",
+    "IOF",
+    "EMPRESA",
+    "Nº CESSÃO",
+    "DATA CESSÃO",
+    "VLR. CESSÃO",
+    "ÁGIO",
+    "CUSTO BANCARIZAÇÃO (TC)",
+    "FEE CARTOS",
+    "TX FEE"
+}
+
 
 def ler_planilha(arquivo):
 
@@ -63,16 +83,27 @@ def ler_planilha(arquivo):
 
     colunas = set(df.columns)
 
-    if COLUNAS_NOVO.issubset(colunas):
+    # IMPORTANTE: lote precisa ser identificado primeiro
+    if COLUNAS_LOTE.issubset(colunas):
+
+        df.attrs["layout"] = "lote"
+
+    elif COLUNAS_NOVO.issubset(colunas):
+
         df.attrs["layout"] = "novo"
 
     elif COLUNAS_LEGADO.issubset(colunas):
+
         df.attrs["layout"] = "legado"
+
+        df.rename(columns={
+            "NOME_DO_TITULAR_DA_CONTA": "NOME_TITULAR_CONTA"
+        }, inplace=True)
 
     else:
         raise ValueError(
             "Layout não reconhecido. "
-            "A planilha não corresponde ao modelo novo nem ao legado."
+            "A planilha não corresponde ao modelo novo, legado ou lote."
         )
 
     return df

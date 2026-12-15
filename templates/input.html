@@ -69,6 +69,23 @@
                 </a>
             </div>
 
+            <!-- RELATÓRIOS BACEN -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">BACEN</span>
+
+                <a href="/cadoc" class="nav-item">
+                    <span class="nav-icon">↻</span>
+                    <span>3044</span>
+                </a>
+
+                <a href="/cadoc-40" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>3040</span>
+                </a>
+
+            </div>
+
             <div class="nav-section">
                 <span class="nav-section-title">SISTEMA</span>
 
@@ -191,31 +208,34 @@
                             enctype="multipart/form-data"
                         >
 
-                        <!-- EMPRESA -->
-                        <div class="form-group">
+                            <!-- EMPRESA -->
+                            <div class="form-group" id="grupo-empresa">
 
-                            <label
-                                for="empresa"
-                                class="form-label"
+                                <label
+                                    for="empresa"
+                                    class="form-label"
+                                >
+                                    Empresa
+                                </label>
+
+                                <select
+                                    id="empresa"
+                                    name="empresa"
+                                    class="form-control"
+                                    required
+                                >
+                                    <option value="">
+                                        Carregando empresas...
+                                    </option>
+                                </select>
+
+                            </div>
+
+                            <!-- CESSÃO / DATA -->
+                            <div
+                                class="import-form-grid"
+                                id="grupo-cessao-data"
                             >
-                                Empresa
-                            </label>
-
-                            <select
-                                id="empresa"
-                                name="empresa"
-                                class="form-control"
-                                required
-                            >
-                                <option value="">
-                                    Carregando empresas...
-                                </option>
-                            </select>
-
-                        </div>
-
-                        <!-- CESSÃO / DATA -->
-                            <div class="import-form-grid">
 
                                 <div class="form-group">
                                     <label
@@ -413,6 +433,7 @@
             </div>
 
 
+            
             <!-- ABA HISTÓRICO -->
             <div
                 id="tab-historico"
@@ -509,7 +530,6 @@
                 </div>
 
             </div>
-
 
         </section>
 
