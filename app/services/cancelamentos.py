@@ -7,40 +7,47 @@ from fastapi import HTTPException
 from app.database import engine_historico
 
 
-def cancelar_operacao(
-    operacao_id: str,
+# =========================================
+# CANCELAR TÍTULO INDIVIDUAL
+# =========================================
+
+def cancelar_titulo(
+    chave: str,
     usuario_id: int,
     usuario_nome: str,
     motivo: str = None
 ):
+
     agora = datetime.now(timezone.utc).isoformat()
 
     with engine_historico.begin() as conn:
 
-        # Busca a operação
-        operacao = conn.execute(
+        # Busca o título pela chave
+        titulo = conn.execute(
             text("""
                 SELECT chave, operacao_id, cancelado
                 FROM operacoes
-                WHERE CAST(operacao_id AS TEXT) = :operacao_id
+                WHERE CAST(chave AS TEXT) = :chave
                 LIMIT 1
             """),
-            {"operacao_id": str(operacao_id)}
+            {"chave": str(chave)}
         ).mappings().first()
 
-        if not operacao:
+        if not titulo:
+
             raise HTTPException(
                 status_code=404,
-                detail="Operação não encontrada."
+                detail="Título não encontrado."
             )
 
-        if operacao["cancelado"]:
+        if titulo["cancelado"]:
+
             raise HTTPException(
                 status_code=409,
-                detail="Esta operação já está cancelada."
+                detail="Este título já está cancelado."
             )
 
-        # Atualiza o status
+        # Cancela somente o título solicitado
         conn.execute(
             text("""
                 UPDATE operacoes
@@ -55,11 +62,11 @@ def cancelar_operacao(
                 "agora": agora,
                 "usuario_id": usuario_id,
                 "usuario_nome": usuario_nome,
-                "chave": operacao["chave"]
+                "chave": titulo["chave"]
             }
         )
 
-        # Registra o evento
+        # Registra o evento no histórico
         conn.execute(
             text("""
                 INSERT INTO historico_cancelamentos (
@@ -82,8 +89,8 @@ def cancelar_operacao(
                 )
             """),
             {
-                "operacao_id": str(operacao["operacao_id"]),
-                "chave": operacao["chave"],
+                "operacao_id": str(titulo["operacao_id"]),
+                "chave": titulo["chave"],
                 "usuario_id": usuario_id,
                 "usuario_nome": usuario_nome,
                 "motivo": motivo,
@@ -93,12 +100,17 @@ def cancelar_operacao(
 
     return {
         "sucesso": True,
-        "mensagem": "Operação cancelada com sucesso.",
-        "operacao_id": str(operacao_id),
+        "mensagem": "Título cancelado com sucesso.",
+        "chave": str(chave),
+        "operacao_id": str(titulo["operacao_id"]),
         "evento": "CANCELAMENTO",
         "criado_em": agora
     }
 
+
+# =========================================
+# REATIVAR OPERAÇÃO
+# =========================================
 
 def reativar_operacao(
     operacao_id: str,
@@ -106,34 +118,29 @@ def reativar_operacao(
     usuario_nome: str,
     motivo: str = None
 ):
+
     agora = datetime.now(timezone.utc).isoformat()
 
     with engine_historico.begin() as conn:
 
-        # Busca a operação
-        operacao = conn.execute(
+        operacoes = conn.execute(
             text("""
                 SELECT chave, operacao_id, cancelado
                 FROM operacoes
                 WHERE CAST(operacao_id AS TEXT) = :operacao_id
-                LIMIT 1
+                  AND cancelado = 1
             """),
             {"operacao_id": str(operacao_id)}
-        ).mappings().first()
+        ).mappings().all()
 
-        if not operacao:
+        if not operacoes:
+
             raise HTTPException(
                 status_code=404,
-                detail="Operação não encontrada."
+                detail="Nenhum título cancelado encontrado para esta operação."
             )
 
-        if not operacao["cancelado"]:
-            raise HTTPException(
-                status_code=409,
-                detail="Esta operação não está cancelada."
-            )
-
-        # Reativa a operação
+        # Reativa somente os títulos cancelados
         conn.execute(
             text("""
                 UPDATE operacoes
@@ -142,51 +149,59 @@ def reativar_operacao(
                     cancelado_em = NULL,
                     cancelado_por_id = NULL,
                     cancelado_por_nome = NULL
-                WHERE chave = :chave
+                WHERE CAST(operacao_id AS TEXT) = :operacao_id
+                  AND cancelado = 1
             """),
-            {"chave": operacao["chave"]}
+            {"operacao_id": str(operacao_id)}
         )
 
-        # Registra a reativação
-        conn.execute(
-            text("""
-                INSERT INTO historico_cancelamentos (
-                    operacao_id,
-                    chave,
-                    usuario_id,
-                    usuario_nome,
-                    evento,
-                    motivo,
-                    criado_em
-                )
-                VALUES (
-                    :operacao_id,
-                    :chave,
-                    :usuario_id,
-                    :usuario_nome,
-                    'REATIVACAO',
-                    :motivo,
-                    :criado_em
-                )
-            """),
-            {
-                "operacao_id": str(operacao["operacao_id"]),
-                "chave": operacao["chave"],
-                "usuario_id": usuario_id,
-                "usuario_nome": usuario_nome,
-                "motivo": motivo,
-                "criado_em": agora
-            }
-        )
+        # Registra a reativação de cada título
+        for titulo in operacoes:
+
+            conn.execute(
+                text("""
+                    INSERT INTO historico_cancelamentos (
+                        operacao_id,
+                        chave,
+                        usuario_id,
+                        usuario_nome,
+                        evento,
+                        motivo,
+                        criado_em
+                    )
+                    VALUES (
+                        :operacao_id,
+                        :chave,
+                        :usuario_id,
+                        :usuario_nome,
+                        'REATIVACAO',
+                        :motivo,
+                        :criado_em
+                    )
+                """),
+                {
+                    "operacao_id": str(operacao_id),
+                    "chave": titulo["chave"],
+                    "usuario_id": usuario_id,
+                    "usuario_nome": usuario_nome,
+                    "motivo": motivo,
+                    "criado_em": agora
+                }
+            )
 
     return {
         "sucesso": True,
-        "mensagem": "Operação reativada com sucesso.",
+        "mensagem": "Títulos reativados com sucesso.",
         "operacao_id": str(operacao_id),
+        "titulos_reativados": len(operacoes),
         "evento": "REATIVACAO",
         "criado_em": agora
     }
 
+
+# =========================================
+# HISTÓRICO DE UMA OPERAÇÃO
+# =========================================
 
 def consultar_historico_cancelamento(operacao_id: str):
 
@@ -219,6 +234,10 @@ def consultar_historico_cancelamento(operacao_id: str):
         ]
     }
 
+
+# =========================================
+# LISTAR OPERAÇÕES CANCELADAS
+# =========================================
 
 def listar_operacoes_canceladas():
 

@@ -1,3 +1,4 @@
+
 import sqlite3
 import json
 import openpyxl
@@ -29,7 +30,10 @@ from openpyxl.styles import (
 )
 from openpyxl.utils import get_column_letter
 
+from sqlalchemy import text
+
 from app.dependencies import require_viewer
+from app.database import engine_historico
 
 
 # =========================================
@@ -108,11 +112,6 @@ def normalizar_cpf(valor: Optional[str]):
 
 def normalizar_buscas(busca: Optional[str]):
 
-    """
-    Aceita vários termos separados por vírgula.
-    Remove espaços, termos vazios e duplicados.
-    """
-
     if not busca:
         return []
 
@@ -123,8 +122,6 @@ def normalizar_buscas(busca: Optional[str]):
     ]
 
     return list(dict.fromkeys(termos))
-
-
 
 
 def normalizar_chaves(chaves: Optional[List[str]]):
@@ -146,7 +143,6 @@ def normalizar_chaves(chaves: Optional[List[str]]):
 
             if isinstance(decodificado, list):
 
-                # Preserva exatamente o formato original do banco
                 chave = json.dumps(
                     decodificado,
                     ensure_ascii=False
@@ -164,6 +160,29 @@ def normalizar_chaves(chaves: Optional[List[str]]):
 
 
 # =========================================
+# OPERAÇÕES CANCELADAS
+# =========================================
+
+def obter_operacoes_canceladas():
+
+    with engine_historico.connect() as conn:
+
+        registros = conn.execute(
+            text("""
+                SELECT DISTINCT CAST(operacao_id AS TEXT)
+                FROM operacoes
+                WHERE cancelado = 1
+                  AND operacao_id IS NOT NULL
+            """)
+        ).fetchall()
+
+    return {
+        str(registro[0])
+        for registro in registros
+    }
+
+
+# =========================================
 # CONSTRUÇÃO DOS FILTROS SQL
 # =========================================
 
@@ -175,19 +194,18 @@ def montar_filtros_titulos(
     data_solicitacao_fim=None,
     data_cessao_inicio=None,
     data_cessao_fim=None,
-    chaves=None
+    chaves=None,
+    operacoes_canceladas=None
 ):
 
     filtros = []
     parametros = []
 
-    # Empresa
     if empresa:
 
         filtros.append("empresa = ?")
         parametros.append(empresa)
 
-    # Cessões múltiplas
     if cessoes:
 
         placeholders = ",".join(
@@ -200,7 +218,6 @@ def montar_filtros_titulos(
 
         parametros.extend(cessoes)
 
-    # Busca múltipla
     termos = normalizar_buscas(busca)
 
     if termos:
@@ -211,7 +228,6 @@ def montar_filtros_titulos(
 
             cpf = normalizar_cpf(termo)
 
-            # CPF ou número de operação
             if cpf and not any(
                 caractere.isalpha()
                 for caractere in termo
@@ -267,7 +283,6 @@ def montar_filtros_titulos(
             "(" + " OR ".join(condicoes_busca) + ")"
         )
 
-    # Data da solicitação
     if data_solicitacao_inicio:
 
         filtros.append("""
@@ -286,7 +301,6 @@ def montar_filtros_titulos(
 
         parametros.append(data_solicitacao_fim)
 
-    # Data da cessão
     if data_cessao_inicio:
 
         filtros.append(
@@ -303,7 +317,6 @@ def montar_filtros_titulos(
 
         parametros.append(data_cessao_fim)
 
-    # Títulos selecionados
     if chaves:
 
         placeholders = ",".join(
@@ -315,6 +328,21 @@ def montar_filtros_titulos(
         )
 
         parametros.extend(chaves)
+
+    # Excluir operações canceladas
+    if operacoes_canceladas:
+
+        placeholders = ",".join(
+            "?" for _ in operacoes_canceladas
+        )
+
+        filtros.append(
+            f"CAST(operacao_id AS TEXT) NOT IN ({placeholders})"
+        )
+
+        parametros.extend(
+            list(operacoes_canceladas)
+        )
 
     where_sql = ""
 
@@ -340,7 +368,8 @@ def consultar_registros_titulos(
     data_cessao_fim=None,
     chaves=None,
     pagina=None,
-    limite=None
+    limite=None,
+    operacoes_canceladas=None
 ):
 
     where_sql, parametros = montar_filtros_titulos(
@@ -351,7 +380,8 @@ def consultar_registros_titulos(
         data_solicitacao_fim=data_solicitacao_fim,
         data_cessao_inicio=data_cessao_inicio,
         data_cessao_fim=data_cessao_fim,
-        chaves=chaves
+        chaves=chaves,
+        operacoes_canceladas=operacoes_canceladas
     )
 
     total = db.execute(
@@ -501,6 +531,8 @@ def consultar_titulos(
             detail="Limite deve ser 25, 50 ou 100."
         )
 
+    operacoes_canceladas = obter_operacoes_canceladas()
+
     total, registros = consultar_registros_titulos(
         db=db,
         busca=busca,
@@ -511,7 +543,8 @@ def consultar_titulos(
         data_cessao_inicio=data_cessao_inicio,
         data_cessao_fim=data_cessao_fim,
         pagina=pagina,
-        limite=limite
+        limite=limite,
+        operacoes_canceladas=operacoes_canceladas
     )
 
     resultados = []
@@ -567,11 +600,9 @@ def consultar_titulos(
     }
 
 
-
 # =========================================
 # HELPERS EXCEL
 # =========================================
-
 
 def converter_valor_excel(valor):
 
@@ -580,7 +611,6 @@ def converter_valor_excel(valor):
 
     if isinstance(valor, (int, float)):
 
-        # Os valores inteiros do banco estão em centavos.
         return valor / 100
 
     if isinstance(valor, str):
@@ -656,7 +686,6 @@ def converter_data_excel(valor):
 # GERAÇÃO DO RELATÓRIO EXCEL
 # =========================================
 
-
 def gerar_excel_titulos(registros, filtros):
 
     wb = Workbook()
@@ -664,7 +693,6 @@ def gerar_excel_titulos(registros, filtros):
     ws = wb.active
     ws.title = "Relatório de Títulos"
 
-    # Colunas principais (sem Chave)
     colunas_base = [
         "Operação",
         "Empresa",
@@ -678,7 +706,6 @@ def gerar_excel_titulos(registros, filtros):
         "IOF"
     ]
 
-    # Identificar campos adicionais do JSON
     campos_dados = []
 
     for registro in registros:
@@ -696,7 +723,6 @@ def gerar_excel_titulos(registros, filtros):
         if campo not in colunas_base
     ]
 
-    # Cabeçalho simples na primeira linha
     for indice, coluna in enumerate(colunas, start=1):
 
         celula = ws.cell(
@@ -707,7 +733,6 @@ def gerar_excel_titulos(registros, filtros):
 
         celula.font = Font(bold=True)
 
-    # Preencher registros
     for numero_linha, registro in enumerate(
         registros,
         start=2
@@ -738,7 +763,6 @@ def gerar_excel_titulos(registros, filtros):
             "IOF": item.get("iof")
         }
 
-        # Campos adicionais do JSON
         for campo in campos_dados:
 
             if campo not in valores:
@@ -787,7 +811,6 @@ def gerar_excel_titulos(registros, filtros):
                     column=indice
                 ).number_format = '"R$" #,##0.00'
 
-    # Ajustar largura das colunas
     for indice, coluna in enumerate(colunas, start=1):
 
         letra = get_column_letter(indice)
@@ -797,20 +820,16 @@ def gerar_excel_titulos(registros, filtros):
             35
         )
 
-    # Filtro automático
     ultima_coluna = get_column_letter(len(colunas))
 
     ws.auto_filter.ref = (
         f"A1:{ultima_coluna}{ws.max_row}"
     )
 
-    # Congelar cabeçalho
     ws.freeze_panes = "A2"
 
-    # Remover linhas de grade
     ws.sheet_view.showGridLines = False
 
-    # Gerar arquivo
     arquivo = BytesIO()
 
     wb.save(arquivo)
@@ -818,7 +837,6 @@ def gerar_excel_titulos(registros, filtros):
     arquivo.seek(0)
 
     return arquivo
-
 
 
 # =========================================
@@ -841,8 +859,6 @@ def exportar_titulos(
 
     chaves_normalizadas = normalizar_chaves(chaves)
 
-
-    # Validação de seleção
     if chaves is not None and not chaves_normalizadas:
 
         raise HTTPException(
@@ -850,7 +866,6 @@ def exportar_titulos(
             detail="Nenhuma chave válida foi informada."
         )
 
-    # Limite de segurança para parâmetros SQLite
     if len(chaves_normalizadas) > 900:
 
         raise HTTPException(
@@ -858,7 +873,9 @@ def exportar_titulos(
             detail="Selecione no máximo 900 títulos por exportação."
         )
 
-    # Consulta sem paginação
+    # Buscar operações canceladas
+    operacoes_canceladas = obter_operacoes_canceladas()
+
     total, registros = consultar_registros_titulos(
         db=db,
         busca=busca,
@@ -868,7 +885,8 @@ def exportar_titulos(
         data_solicitacao_fim=data_solicitacao_fim,
         data_cessao_inicio=data_cessao_inicio,
         data_cessao_fim=data_cessao_fim,
-        chaves=chaves_normalizadas or None
+        chaves=chaves_normalizadas or None,
+        operacoes_canceladas=operacoes_canceladas
     )
 
     if total == 0:
@@ -878,7 +896,6 @@ def exportar_titulos(
             detail="Nenhum título encontrado para exportação."
         )
 
-    # Informações dos filtros
     filtros = {
 
         "Busca": busca,
@@ -902,7 +919,6 @@ def exportar_titulos(
         )
     }
 
-    # Gerar Excel
     arquivo = gerar_excel_titulos(
         registros=registros,
         filtros=filtros
@@ -935,7 +951,6 @@ def exportar_titulos(
         }
     )
 
-
 # =========================================
 # DETALHES DO TÍTULO
 # =========================================
@@ -955,6 +970,18 @@ def detalhes_titulo(
     """, (chave,)).fetchone()
 
     if not registro:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Título não encontrado."
+        )
+
+    # Verificar se a operação está cancelada
+    operacoes_canceladas = obter_operacoes_canceladas()
+
+    operacao_id = str(registro["operacao_id"])
+
+    if operacao_id in operacoes_canceladas:
 
         raise HTTPException(
             status_code=404,

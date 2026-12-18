@@ -18,7 +18,7 @@ from app.dependencies import (
 from app.models import User
 
 from app.services.cancelamentos import (
-    cancelar_operacao,
+    cancelar_titulo,
     reativar_operacao,
     consultar_historico_cancelamento,
     listar_operacoes_canceladas
@@ -48,12 +48,12 @@ class ReativacaoRequest(BaseModel):
 
 
 # =========================================
-# CANCELAR OPERAÇÃO
+# CANCELAR TÍTULO INDIVIDUAL
 # =========================================
 
-@router.post("/{operacao_id}/cancelar")
+@router.post("/titulo/{chave}/cancelar")
 def cancelar(
-    operacao_id: str,
+    chave: str,
     dados: CancelamentoRequest,
     current_user: User = Depends(require_operator)
 ):
@@ -65,8 +65,8 @@ def cancelar(
             detail="Confirme o cancelamento antes de continuar."
         )
 
-    return cancelar_operacao(
-        operacao_id=operacao_id,
+    return cancelar_titulo(
+        chave=chave,
         usuario_id=current_user.id,
         usuario_nome=current_user.nome,
         motivo=dados.motivo

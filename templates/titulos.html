@@ -15,79 +15,82 @@
 <div class="app-layout">
 
     <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <aside class="sidebar" id="sidebar">
-
+        <!-- LOGO -->
         <div class="sidebar-header">
-            <a href="/home" class="sidebar-logo">
-                <span class="logo-icon">OP</span>
-                <span class="logo-text">OP-Funnel</span>
-            </a>
+            <div class="brand-icon">
+                OP
+            </div>
+
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">Operational Platform</span>
+            </div>
         </div>
 
-        <div class="sidebar-home">
-            <a href="/home" class="sidebar-link">
-                <span class="sidebar-icon">⌂</span>
-                <span>Início</span>
-            </a>
-        </div>
-
+        <!-- NAVEGAÇÃO -->
         <nav class="sidebar-nav">
 
+            <!-- OPERACIONAL -->
             <div class="nav-section">
+
                 <span class="nav-section-title">OPERACIONAL</span>
 
-                <a href="/titulos" class="sidebar-link active">
-                    <span class="sidebar-icon">▤</span>
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
                     <span>Títulos</span>
                 </a>
 
-                <a href="/cessoes" class="sidebar-link">
-                    <span class="sidebar-icon">▥</span>
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
                     <span>Cessões</span>
                 </a>
 
-                <a href="/iof" class="sidebar-link">
-                    <span class="sidebar-icon">◈</span>
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
                     <span>IOF</span>
                 </a>
 
-                <a href="/input" class="sidebar-link">
-                    <span class="sidebar-icon">⇧</span>
+                <a href="/input" class="nav-item">
+                    <span class="nav-icon">⇧</span>
                     <span>Input</span>
                 </a>
+
             </div>
 
+            <!-- RELATÓRIOS -->
             <div class="nav-section">
+
                 <span class="nav-section-title">RELATÓRIOS</span>
 
-                <a href="/fechamento" class="sidebar-link">
-                    <span class="sidebar-icon">▦</span>
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
                     <span>Fechamento</span>
                 </a>
 
-                <a href="/consolidado" class="sidebar-link">
-                    <span class="sidebar-icon">▧</span>
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
                     <span>Consolidado</span>
                 </a>
+
             </div>
 
 
 
-
+    
             <!-- TITULOS -->
             <div class="nav-section">
 
                 <span class="nav-section-title">TITULOS</span>
 
-                <a href="/cancelamentos" class="nav-item">
+                <a href="/cancelamentos-page" class="nav-item">
                     <span class="nav-icon">✕</span>
                     <span>Cancelamentos</span>
                 </a>
 
             </div>
 
-            
             <!-- RELATÓRIOS BACEN -->
             <div class="nav-section">
 
@@ -106,49 +109,50 @@
             </div>
 
 
+            <!-- SISTEMA -->
             <div class="nav-section">
+
                 <span class="nav-section-title">SISTEMA</span>
 
-                <a href="/configuracoes" class="sidebar-link">
-                    <span class="sidebar-icon">⚙</span>
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
                     <span>Configurações</span>
                 </a>
 
-                <a href="/admin" class="sidebar-link">
-                    <span class="sidebar-icon">♙</span>
+                <a href="/admin" class="nav-item">
+                    <span class="nav-icon">♙</span>
                     <span>Admin</span>
                 </a>
 
-                <a href="/logs" class="sidebar-link">
-                    <span class="sidebar-icon">≡</span>
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
                     <span>Logs</span>
                 </a>
+
             </div>
 
         </nav>
 
+        <!-- USUÁRIO -->
         <div class="sidebar-footer">
-            <div class="sidebar-user">
 
-                <div class="user-avatar">
-                    {{ usuario.nome[:1]|upper if usuario else "U" }}
-                </div>
-
-                <div class="user-info">
-                    <strong>
-                        {{ usuario.nome if usuario else "Usuário" }}
-                    </strong>
-
-                    <small>
-                        {{ usuario.nivel if usuario else "" }}
-                    </small>
-                </div>
-
+            <div class="user-avatar">
+                {{ user.name[:1]|upper if user and user.name else 'U' }}
             </div>
+
+            <div class="user-info">
+                <span class="user-name">
+                    {{ user.name if user and user.name else 'Usuário' }}
+                </span>
+
+                <span class="user-role">
+                    {{ user.role if user and user.role else 'Operacional' }}
+                </span>
+            </div>
+
         </div>
 
     </aside>
-
 
     <!-- CONTEÚDO PRINCIPAL -->
 
@@ -176,26 +180,30 @@
             </div>
 
             <div class="topbar-right">
+
                 <span class="topbar-user">
                     {{ usuario.nome if usuario else "Usuário" }}
                 </span>
+
             </div>
 
         </header>
 
-
         <section class="page-content">
 
             <div class="page-heading">
+
                 <div>
+
                     <h1>Títulos</h1>
 
                     <p>
                         Consulta e visualização de títulos registrados no sistema.
                     </p>
-                </div>
-            </div>
 
+                </div>
+
+            </div>
 
             <!-- FILTROS -->
 
@@ -204,11 +212,13 @@
                 <div class="filtros-header">
 
                     <div>
+
                         <h2>Consulta de títulos</h2>
 
                         <p>
                             Utilize os filtros para localizar operações.
                         </p>
+
                     </div>
 
                     <button
@@ -220,7 +230,6 @@
                     </button>
 
                 </div>
-
 
                 <!-- BUSCA -->
 
@@ -244,7 +253,6 @@
 
                 </div>
 
-
                 <!-- EMPRESA E CESSÕES -->
 
                 <div class="filtros-grid">
@@ -265,7 +273,6 @@
 
                     </div>
 
-
                     <div class="filtro-item">
 
                         <label for="filtroCessao">
@@ -277,8 +284,7 @@
                             multiple
                             size="3"
                             disabled
-                        >
-                        </select>
+                        ></select>
 
                         <small>
                             Selecione uma ou mais cessões.
@@ -287,7 +293,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- DATAS -->
 
@@ -329,8 +334,7 @@
 
                     </div>
 
-
-                                        <div class="filtro-data-grupo">
+                    <div class="filtro-data-grupo">
 
                         <h3>Data da solicitação</h3>
 
@@ -366,9 +370,7 @@
 
                     </div>
 
-
                 </div>
-
 
                 <div class="filtros-actions">
 
@@ -383,7 +385,6 @@
                 </div>
 
             </section>
-
 
             <!-- RESULTADOS -->
 
@@ -422,8 +423,7 @@
 
                 </div>
 
-
-                <!-- AÇÕES DE EXPORTAÇÃO -->
+                <!-- EXPORTAÇÃO -->
 
                 <div class="exportacao-container">
 
@@ -466,13 +466,11 @@
 
                 </div>
 
-
                 <!-- LOADING -->
 
                 <div id="loadingTitulos" hidden>
                     Carregando títulos...
                 </div>
-
 
                 <!-- TABELA -->
 
@@ -480,33 +478,37 @@
 
                     <table id="tabelaTitulos">
 
-                <thead>
-                    <tr>
-                        <th class="coluna-selecao">
-                            <input
-                                type="checkbox"
-                                id="selecionarTodosTitulos"
-                                aria-label="Selecionar todos os títulos desta página"
-                            >
-                        </th>
+                        <thead>
 
-                        <th>Operação / CCB</th>
-                        <th>Cliente</th>
-                        <th>Empresa</th>
-                        <th>Cessão</th>
-                        <th>Data da cessão</th>
-                        <th>Valor da cessão</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
+                            <tr>
 
-                        <tbody id="tabelaTitulosBody">
-                        </tbody>
+                                <th class="coluna-selecao">
+
+                                    <input
+                                        type="checkbox"
+                                        id="selecionarTodosTitulos"
+                                        aria-label="Selecionar todos os títulos desta página"
+                                    >
+
+                                </th>
+
+                                <th>Operação / CCB</th>
+                                <th>Cliente</th>
+                                <th>Empresa</th>
+                                <th>Cessão</th>
+                                <th>Data da cessão</th>
+                                <th>Valor da cessão</th>
+                                <th>Ações</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabelaTitulosBody"></tbody>
 
                     </table>
 
                 </div>
-
 
                 <!-- ESTADO VAZIO -->
 
@@ -519,7 +521,6 @@
                     </p>
 
                 </div>
-
 
                 <!-- PAGINAÇÃO -->
 
@@ -561,7 +562,6 @@
 
     </main>
 
-
     <!-- PAINEL LATERAL DE DETALHES -->
 
     <div
@@ -597,12 +597,134 @@
 
         </div>
 
+        <!-- STATUS DA OPERAÇÃO -->
+
+        <div
+            id="statusOperacaoTitulo"
+            class="status-operacao-titulo"
+            hidden
+        ></div>
+
+        <!-- AÇÕES DA OPERAÇÃO -->
+
+        <div
+            id="acoesTitulo"
+            class="acoes-titulo"
+            hidden
+        >
+
+            <button
+                type="button"
+                id="btnCancelarOperacao"
+                class="btn-cancelar-operacao"
+            >
+                Cancelar operação
+            </button>
+
+        </div>
+
     </aside>
 
 </div>
 
-{% endblock %}
+<!-- MODAL DE CANCELAMENTO -->
 
+<div
+    id="modalCancelarOperacao"
+    class="modal-cancelamento"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloModalCancelamento"
+    hidden
+>
+
+    <div
+        class="modal-cancelamento-overlay"
+        id="overlayModalCancelamento"
+    ></div>
+
+    <div class="modal-cancelamento-content">
+
+        <div class="modal-cancelamento-header">
+
+            <h2 id="tituloModalCancelamento">
+                Cancelar operação
+            </h2>
+
+            <button
+                type="button"
+                id="fecharModalCancelamento"
+                aria-label="Fechar modal"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="modal-cancelamento-body">
+
+            <p>
+                Tem certeza de que deseja cancelar esta operação?
+            </p>
+
+            <div class="cancelamento-identificacao">
+
+                <span>Operação:</span>
+
+                <strong id="cancelamentoOperacaoId">-</strong>
+
+            </div>
+
+            <div class="filtro-item">
+
+                <label for="motivoCancelamento">
+                    Motivo do cancelamento
+                </label>
+
+                <textarea
+                    id="motivoCancelamento"
+                    rows="4"
+                    maxlength="1000"
+                    placeholder="Informe o motivo do cancelamento (opcional)..."
+                ></textarea>
+
+                <small>
+                    O motivo será registrado no histórico da operação.
+                </small>
+
+            </div>
+
+            <p class="aviso-cancelamento">
+                O cancelamento será registrado com a identificação do usuário e a data da operação.
+            </p>
+
+        </div>
+
+        <div class="modal-cancelamento-footer">
+
+            <button
+                type="button"
+                id="btnVoltarCancelamento"
+                class="btn-voltar-cancelamento"
+            >
+                Voltar
+            </button>
+
+            <button
+                type="button"
+                id="btnConfirmarCancelamento"
+                class="btn-confirmar-cancelamento"
+            >
+                Confirmar cancelamento
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
 
 {% block scripts %}
 <script src="/static/js/titulos.js"></script>

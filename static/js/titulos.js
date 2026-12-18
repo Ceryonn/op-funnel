@@ -20,9 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const elements = {
 
         search: document.getElementById("searchTitulos"),
-
         empresa: document.getElementById("filtroEmpresa"),
-
         cessao: document.getElementById("filtroCessao"),
 
         dataSolicitacaoInicio:
@@ -38,7 +36,6 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("dataCessaoFim"),
 
         tabela: document.getElementById("tabelaTitulos"),
-
         tabelaBody: document.getElementById("tabelaTitulosBody"),
 
         selecionarTodos:
@@ -104,41 +101,32 @@ document.addEventListener("DOMContentLoaded", () => {
     const state = {
 
         page: 1,
-
         pageSize: DEFAULT_PAGE_SIZE,
-
         total: 0,
-
         totalPages: 0,
-
         loading: false,
 
         search: "",
-
         empresa: "",
-
         cessao: [],
 
         dataSolicitacaoInicio: "",
-
         dataSolicitacaoFim: "",
 
         dataCessaoInicio: "",
-
         dataCessaoFim: "",
 
         operacoesDisponiveis: [],
-
         cessoesDisponiveis: [],
 
         titulos: [],
-
         tituloSelecionado: null,
 
-        // Mantém seleção entre páginas.
         titulosSelecionados: new Set(),
 
-        debounceTimer: null
+        debounceTimer: null,
+
+        ultimaAtualizacao: null
 
     };
 
@@ -339,163 +327,165 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    // =====================================================
+    // CARREGAMENTO DOS TÍTULOS
+    // =====================================================
 
-// =====================================================
-// CARREGAMENTO DOS TÍTULOS
-// =====================================================
+    async function carregarTitulos() {
 
-async function carregarTitulos() {
+        if (state.loading) return;
 
-    if (state.loading) return;
+        exibirLoading(true);
+        exibirVazio(false);
 
-    exibirLoading(true);
-    exibirVazio(false);
+        try {
 
-    try {
+            const query = construirQuery();
 
-        const query = construirQuery();
+            const dados = await requisicao(
+                `${API_URL}?${query}`
+            );
 
-        const dados = await requisicao(
-            `${API_URL}?${query}`
-        );
+            state.titulos = dados.resultados || [];
 
-        state.titulos = dados.resultados || [];
+            state.total = dados.total || 0;
 
-        state.total = dados.total || 0;
+            state.page = dados.pagina || 1;
 
-        state.page = dados.pagina || 1;
+            state.pageSize =
+                dados.limite || DEFAULT_PAGE_SIZE;
 
-        state.pageSize = dados.limite || DEFAULT_PAGE_SIZE;
+            state.totalPages = dados.total_paginas || 0;
 
-        state.totalPages = dados.total_paginas || 0;
+            state.ultimaAtualizacao = new Date();
 
-        renderizarTabela();
+            renderizarTabela();
 
-        atualizarPaginacao();
+            atualizarPaginacao();
 
-        atualizarContador();
+            atualizarContador();
 
-        atualizarSelecao();
+            atualizarSelecao();
 
-        exibirVazio(state.titulos.length === 0);
+            exibirVazio(state.titulos.length === 0);
 
-    } catch (erro) {
+        } catch (erro) {
 
-        console.error("Erro ao carregar títulos:", erro);
+            console.error("Erro ao carregar títulos:", erro);
 
-        notificar(erro.message, "error");
+            notificar(erro.message, "error");
 
-    } finally {
+        } finally {
 
-        exibirLoading(false);
+            exibirLoading(false);
 
-    }
-
-}
-
-// =====================================================
-// RENDERIZAÇÃO DA TABELA
-// =====================================================
-
-function renderizarTabela() {
-
-    if (!elements.tabelaBody) return;
-
-    if (!state.titulos.length) {
-
-        elements.tabelaBody.innerHTML = "";
-
-        return;
+        }
 
     }
 
-    elements.tabelaBody.innerHTML = state.titulos.map(titulo => {
+    // =====================================================
+    // RENDERIZAÇÃO DA TABELA
+    // =====================================================
 
-        const dados = titulo.dados || {};
+    function renderizarTabela() {
 
-        const nome =
-            titulo.cliente ||
-            titulo.nome ||
-            dados.NOME_TITULAR_CONTA ||
-            dados.COMMON_NAME ||
-            "-";
+        if (!elements.tabelaBody) return;
 
-        const cpf =
-            titulo.cpf ||
-            dados.DOCUMENTO ||
-            "-";
+        if (!state.titulos.length) {
 
-        const operacao = titulo.operacao_id || "-";
+            elements.tabelaBody.innerHTML = "";
 
-        const empresa = titulo.empresa || "-";
+            return;
 
-        const cessao = titulo.cessao || "-";
+        }
 
-        const valor = titulo.valor_cessao || 0;
+        elements.tabelaBody.innerHTML = state.titulos.map(titulo => {
 
-        const data = titulo.data_cessao || "-";
+            const dados = titulo.dados || {};
 
-        const chave = String(titulo.chave);
+            const nome =
+                titulo.cliente ||
+                titulo.nome ||
+                dados.NOME_TITULAR_CONTA ||
+                dados.COMMON_NAME ||
+                "-";
 
-        const selecionado =
-            state.titulosSelecionados.has(chave);
+            const cpf =
+                titulo.cpf ||
+                dados.DOCUMENTO ||
+                "-";
 
-        return `
-            <tr
-                class="linha-titulo"
-                data-chave="${escaparHTML(chave)}"
-                tabindex="0"
-                role="button"
-                aria-label="Visualizar título ${escaparHTML(operacao)}"
-            >
+            const operacao = titulo.operacao_id || "-";
 
-                <td class="coluna-selecao">
+            const empresa = titulo.empresa || "-";
 
-                    <input
-                        type="checkbox"
-                        class="checkbox-titulo"
-                        data-chave="${escaparHTML(chave)}"
-                        aria-label="Selecionar título ${escaparHTML(operacao)}"
-                        ${selecionado ? "checked" : ""}
-                    >
+            const cessao = titulo.cessao || "-";
 
-                </td>
+            const valor = titulo.valor_cessao || 0;
 
-                <td>
-                    ${escaparHTML(operacao)}
-                </td>
+            const data = titulo.data_cessao || "-";
 
-                <td>
-                    <div class="titulo-cliente">
+            const chave = String(titulo.chave);
 
-                        <strong>
-                            ${escaparHTML(nome)}
-                        </strong>
+            const selecionado =
+                state.titulosSelecionados.has(chave);
 
-                        <small>
-                            CPF: ${escaparHTML(cpf)}
-                        </small>
+            return `
+                <tr
+                    class="linha-titulo"
+                    data-chave="${escaparHTML(chave)}"
+                    tabindex="0"
+                    role="button"
+                    aria-label="Visualizar título ${escaparHTML(operacao)}"
+                >
 
-                    </div>
-                </td>
+                    <td class="coluna-selecao">
 
-                <td>
-                    ${escaparHTML(empresa)}
-                </td>
+                        <input
+                            type="checkbox"
+                            class="checkbox-titulo"
+                            data-chave="${escaparHTML(chave)}"
+                            aria-label="Selecionar título ${escaparHTML(operacao)}"
+                            ${selecionado ? "checked" : ""}
+                        >
 
-                <td>
-                    ${escaparHTML(cessao)}
-                </td>
+                    </td>
 
-                <td>
-                    ${formatarData(data)}
-                </td>
+                    <td>
+                        ${escaparHTML(operacao)}
+                    </td>
 
-                <td>
-                    ${formatarMoeda(valor)}
-                </td>
+                    <td>
+                        <div class="titulo-cliente">
 
-                <td>
+                            <strong>
+                                ${escaparHTML(nome)}
+                            </strong>
+
+                            <small>
+                                CPF: ${escaparHTML(cpf)}
+                            </small>
+
+                        </div>
+                    </td>
+
+                    <td>
+                        ${escaparHTML(empresa)}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(cessao)}
+                    </td>
+
+                    <td>
+                        ${formatarData(data)}
+                    </td>
+
+                    <td>
+                        ${formatarMoeda(valor)}
+                    </td>
+
+                    <td>
 
                     <button
                         type="button"
@@ -505,42 +495,31 @@ function renderizarTabela() {
                         Visualizar
                     </button>
 
-                </td>
+                    <button
+                        type="button"
+                        class="btn-cancelar-titulo"
+                        data-operacao="${escaparHTML(operacao)}"
+                        data-chave="${escaparHTML(chave)}"
+                    >
+                        Cancelar
+                    </button>
 
-            </tr>
-        `;
+                    </td>
 
-    }).join("");
+                </tr>
+            `;
 
-}
-
-// =====================================================
-// SELEÇÃO DE TÍTULOS
-// =====================================================
-
-function selecionarTitulo(chave, selecionado) {
-
-    chave = String(chave);
-
-    if (selecionado) {
-
-        state.titulosSelecionados.add(chave);
-
-    } else {
-
-        state.titulosSelecionados.delete(chave);
+        }).join("");
 
     }
 
-    atualizarSelecao();
+    // =====================================================
+    // SELEÇÃO DE TÍTULOS
+    // =====================================================
 
-}
+    function selecionarTitulo(chave, selecionado) {
 
-function selecionarTodosDaPagina(selecionado) {
-
-    state.titulos.forEach(titulo => {
-
-        const chave = String(titulo.chave);
+        chave = String(chave);
 
         if (selecionado) {
 
@@ -552,71 +531,92 @@ function selecionarTodosDaPagina(selecionado) {
 
         }
 
-    });
-
-    renderizarTabela();
-
-    atualizarSelecao();
-
-}
-
-function limparSelecao() {
-
-    state.titulosSelecionados.clear();
-
-    if (elements.selecionarTodos) {
-
-        elements.selecionarTodos.checked = false;
-
-        elements.selecionarTodos.indeterminate = false;
+        atualizarSelecao();
 
     }
 
-    atualizarSelecao();
+    function selecionarTodosDaPagina(selecionado) {
 
-}
+        state.titulos.forEach(titulo => {
 
-function atualizarSelecao() {
+            const chave = String(titulo.chave);
 
-    const quantidade =
-        state.titulosSelecionados.size;
+            if (selecionado) {
 
-    if (elements.contadorSelecionados) {
+                state.titulosSelecionados.add(chave);
 
-        elements.contadorSelecionados.textContent =
-            `${quantidade} ${quantidade === 1
-                ? "título selecionado"
-                : "títulos selecionados"}`;
+            } else {
 
-    }
+                state.titulosSelecionados.delete(chave);
 
-    if (elements.btnExportarSelecionados) {
+            }
 
-        elements.btnExportarSelecionados.disabled =
-            quantidade === 0;
+        });
 
-    }
+        renderizarTabela();
 
-    if (elements.selecionarTodos) {
-
-        const selecionadosNaPagina =
-            state.titulos.filter(titulo =>
-                state.titulosSelecionados.has(
-                    String(titulo.chave)
-                )
-            ).length;
-
-        elements.selecionarTodos.checked =
-            state.titulos.length > 0 &&
-            selecionadosNaPagina === state.titulos.length;
-
-        elements.selecionarTodos.indeterminate =
-            selecionadosNaPagina > 0 &&
-            selecionadosNaPagina < state.titulos.length;
+        atualizarSelecao();
 
     }
 
-}
+    function limparSelecao() {
+
+        state.titulosSelecionados.clear();
+
+        if (elements.selecionarTodos) {
+
+            elements.selecionarTodos.checked = false;
+
+            elements.selecionarTodos.indeterminate = false;
+
+        }
+
+        atualizarSelecao();
+
+    }
+
+    function atualizarSelecao() {
+
+        const quantidade =
+            state.titulosSelecionados.size;
+
+        if (elements.contadorSelecionados) {
+
+            elements.contadorSelecionados.textContent =
+                `${quantidade} ${quantidade === 1
+                    ? "título selecionado"
+                    : "títulos selecionados"}`;
+
+        }
+
+        if (elements.btnExportarSelecionados) {
+
+            elements.btnExportarSelecionados.disabled =
+                quantidade === 0;
+
+        }
+
+        if (elements.selecionarTodos) {
+
+            const selecionadosNaPagina =
+                state.titulos.filter(titulo =>
+                    state.titulosSelecionados.has(
+                        String(titulo.chave)
+                    )
+                ).length;
+
+            elements.selecionarTodos.checked =
+                state.titulos.length > 0 &&
+                selecionadosNaPagina === state.titulos.length;
+
+            elements.selecionarTodos.indeterminate =
+                selecionadosNaPagina > 0 &&
+                selecionadosNaPagina < state.titulos.length;
+
+        }
+
+    }
+
 
 // =====================================================
 // PAGINAÇÃO
@@ -641,7 +641,6 @@ function atualizarPaginacao() {
         elements.btnProxima.disabled =
             state.page >= state.totalPages;
     }
-
 }
 
 function atualizarContador() {
@@ -650,7 +649,6 @@ function atualizarContador() {
 
     elements.totalRegistros.textContent =
         state.total.toLocaleString("pt-BR");
-
 }
 
 function irParaPagina(pagina) {
@@ -666,7 +664,6 @@ function irParaPagina(pagina) {
     state.page = pagina;
 
     carregarTitulos();
-
 }
 
 // =====================================================
@@ -710,10 +707,11 @@ async function carregarEmpresas() {
 
         console.error("Erro ao carregar empresas:", erro);
 
-        notificar("Não foi possível carregar as empresas.", "error");
-
+        notificar(
+            "Não foi possível carregar as empresas.",
+            "error"
+        );
     }
-
 }
 
 // =====================================================
@@ -725,13 +723,11 @@ async function carregarCessoes(empresa) {
     if (!empresa || !elements.cessao) {
 
         state.cessoesDisponiveis = [];
-
         state.cessao = [];
 
         atualizarSelectCessoes([]);
 
         return;
-
     }
 
     try {
@@ -758,9 +754,7 @@ async function carregarCessoes(empresa) {
             "Não foi possível carregar as cessões.",
             "error"
         );
-
     }
-
 }
 
 function atualizarSelectCessoes(cessoes) {
@@ -780,7 +774,6 @@ function atualizarSelectCessoes(cessoes) {
         const option = document.createElement("option");
 
         option.value = valor;
-
         option.textContent = `Cessão ${valor}`;
 
         elements.cessao.appendChild(option);
@@ -788,9 +781,7 @@ function atualizarSelectCessoes(cessoes) {
     });
 
     elements.cessao.disabled = cessoes.length === 0;
-
 }
-
 
 // =====================================================
 // EXPORTAÇÃO EXCEL
@@ -798,18 +789,22 @@ function atualizarSelectCessoes(cessoes) {
 
 async function exportarTitulos(somenteSelecionados = false) {
 
-    if (somenteSelecionados &&
-        state.titulosSelecionados.size === 0) {
+    if (
+        somenteSelecionados &&
+        state.titulosSelecionados.size === 0
+    ) {
 
-        notificar("Selecione pelo menos um título.", "warning");
+        notificar(
+            "Selecione pelo menos um título.",
+            "warning"
+        );
 
         return;
-
     }
 
     try {
 
-        let query = construirQuery(false);
+        const query = construirQuery(false);
 
         const params = new URLSearchParams(query);
 
@@ -818,7 +813,6 @@ async function exportarTitulos(somenteSelecionados = false) {
             state.titulosSelecionados.forEach(chave => {
                 params.append("chaves", chave);
             });
-
         }
 
         const resposta = await fetch(
@@ -834,7 +828,6 @@ async function exportarTitulos(somenteSelecionados = false) {
             window.location.href = "/";
 
             throw new Error("Sessão expirada.");
-
         }
 
         if (!resposta.ok) {
@@ -850,7 +843,6 @@ async function exportarTitulos(somenteSelecionados = false) {
             } catch (_) {}
 
             throw new Error(mensagem);
-
         }
 
         const blob = await resposta.blob();
@@ -873,17 +865,71 @@ async function exportarTitulos(somenteSelecionados = false) {
 
         URL.revokeObjectURL(url);
 
-        notificar("Relatório exportado com sucesso.", "success");
+        notificar(
+            "Relatório exportado com sucesso.",
+            "success"
+        );
 
     } catch (erro) {
 
         console.error("Erro na exportação:", erro);
 
         notificar(erro.message, "error");
+    }
+}
+
+// =====================================================
+// CANCELAR TÍTULO
+// =====================================================
+
+async function cancelarTitulo(operacaoId, chave) {
+
+    if (!operacaoId || operacaoId === "-") {
+        notificar("Identificação da operação inválida.", "error");
+        return;
+    }
+
+    const confirmar = window.confirm(
+        `Deseja realmente cancelar o título da operação ${operacaoId}?\n\n` +
+        "Essa ação irá cancelar somente este título."
+    );
+
+    if (!confirmar) return;
+
+    try {
+
+        const resultado = await requisicao(
+            `/cancelamentos/${encodeURIComponent(operacaoId)}/cancelar`,
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    confirmacao: true,
+                    motivo: "Cancelamento realizado pela tela de Títulos."
+                })
+            }
+        );
+
+        state.titulosSelecionados.delete(String(chave));
+
+        fecharSidebar();
+
+        notificar(
+            resultado.mensagem || "Título cancelado com sucesso.",
+            "success"
+        );
+
+        await carregarTitulos();
+
+    } catch (erro) {
+
+        console.error("Erro ao cancelar título:", erro);
+
+        notificar(erro.message, "error");
 
     }
 
 }
+
 
 // =====================================================
 // DETALHES DO TÍTULO
@@ -911,9 +957,7 @@ async function visualizarTitulo(chave) {
             "Não foi possível carregar os detalhes.",
             "error"
         );
-
     }
-
 }
 
 function renderizarDetalhes(titulo) {
@@ -975,7 +1019,6 @@ function renderizarDetalhes(titulo) {
         "Arquivo de origem": titulo.arquivo_origem,
 
         "Importado em": titulo.importado_em
-
     };
 
     elements.sidebarConteudo.innerHTML = `
@@ -1041,8 +1084,12 @@ function renderizarDetalhes(titulo) {
         </div>
 
     `;
-
 }
+
+
+// =====================================================
+// SIDEBAR
+// =====================================================
 
 function abrirSidebar() {
 
@@ -1051,7 +1098,6 @@ function abrirSidebar() {
     elements.overlay?.classList.add("active");
 
     document.body.classList.add("sidebar-open");
-
 }
 
 function fecharSidebar() {
@@ -1063,7 +1109,6 @@ function fecharSidebar() {
     document.body.classList.remove("sidebar-open");
 
     state.tituloSelecionado = null;
-
 }
 
 // =====================================================
@@ -1119,11 +1164,10 @@ function limparFiltros() {
     atualizarSelectCessoes([]);
 
     carregarTitulos();
-
 }
 
 // =====================================================
-// EVENTOS — BUSCA MÚLTIPLA
+// EVENTOS — BUSCA
 // =====================================================
 
 if (elements.search) {
@@ -1143,7 +1187,6 @@ if (elements.search) {
         }, DEBOUNCE_DELAY);
 
     });
-
 }
 
 // =====================================================
@@ -1161,7 +1204,6 @@ elements.empresa?.addEventListener("change", async () => {
     await carregarCessoes(state.empresa);
 
     carregarTitulos();
-
 });
 
 // =====================================================
@@ -1177,7 +1219,6 @@ elements.cessao?.addEventListener("change", () => {
     state.page = 1;
 
     carregarTitulos();
-
 });
 
 // =====================================================
@@ -1195,9 +1236,7 @@ function registrarEventoData(elemento, propriedade) {
         state.page = 1;
 
         carregarTitulos();
-
     });
-
 }
 
 registrarEventoData(
@@ -1227,13 +1266,11 @@ registrarEventoData(
 elements.btnAnterior?.addEventListener("click", () => {
 
     irParaPagina(state.page - 1);
-
 });
 
 elements.btnProxima?.addEventListener("click", () => {
 
     irParaPagina(state.page + 1);
-
 });
 
 elements.seletorQuantidade?.addEventListener("change", () => {
@@ -1249,7 +1286,6 @@ elements.seletorQuantidade?.addEventListener("change", () => {
     state.page = 1;
 
     carregarTitulos();
-
 });
 
 // =====================================================
@@ -1259,7 +1295,6 @@ elements.seletorQuantidade?.addEventListener("change", () => {
 elements.selecionarTodos?.addEventListener("change", evento => {
 
     selecionarTodosDaPagina(evento.target.checked);
-
 });
 
 elements.tabelaBody?.addEventListener("change", evento => {
@@ -1274,10 +1309,26 @@ elements.tabelaBody?.addEventListener("change", evento => {
         checkbox.dataset.chave,
         checkbox.checked
     );
-
 });
 
 elements.tabelaBody?.addEventListener("click", evento => {
+
+
+    const botaoCancelar = evento.target.closest(
+        ".btn-cancelar-titulo"
+    );
+
+    if (botaoCancelar) {
+
+        evento.stopPropagation();
+
+        cancelarTitulo(
+            botaoCancelar.dataset.operacao,
+            botaoCancelar.dataset.chave
+        );
+
+        return;
+    }
 
     const botao = evento.target.closest(
         ".btn-visualizar-titulo"
@@ -1288,7 +1339,6 @@ elements.tabelaBody?.addEventListener("click", evento => {
         visualizarTitulo(botao.dataset.chave);
 
         return;
-
     }
 
     if (evento.target.closest(".checkbox-titulo")) {
@@ -1300,7 +1350,6 @@ elements.tabelaBody?.addEventListener("click", evento => {
     if (linha) {
         visualizarTitulo(linha.dataset.chave);
     }
-
 });
 
 elements.tabelaBody?.addEventListener("keydown", evento => {
@@ -1321,7 +1370,6 @@ elements.tabelaBody?.addEventListener("keydown", evento => {
     evento.preventDefault();
 
     visualizarTitulo(linha.dataset.chave);
-
 });
 
 // =====================================================
@@ -1331,15 +1379,12 @@ elements.tabelaBody?.addEventListener("keydown", evento => {
 elements.btnExportar?.addEventListener("click", () => {
 
     exportarTitulos(false);
-
 });
 
 elements.btnExportarSelecionados?.addEventListener(
     "click",
     () => {
-
         exportarTitulos(true);
-
     }
 );
 
@@ -1362,7 +1407,6 @@ document.addEventListener("keydown", evento => {
     if (evento.key === "Escape") {
         fecharSidebar();
     }
-
 });
 
 // =====================================================
@@ -1383,7 +1427,6 @@ elements.btnAplicar?.addEventListener("click", () => {
     state.page = 1;
 
     carregarTitulos();
-
 });
 
 // =====================================================
@@ -1396,19 +1439,16 @@ async function inicializar() {
 
         elements.seletorQuantidade.value =
             DEFAULT_PAGE_SIZE;
-
     }
 
     if (elements.btnExportarSelecionados) {
 
         elements.btnExportarSelecionados.disabled = true;
-
     }
 
     await carregarEmpresas();
 
     await carregarTitulos();
-
 }
 
 inicializar();
@@ -1436,9 +1476,7 @@ window.TitulosApp = {
         titulosSelecionados: [
             ...state.titulosSelecionados
         ]
-
     })
-
 };
 
 });

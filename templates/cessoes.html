@@ -15,117 +15,144 @@ HTML
 <div class="app-layout">
 
     <!-- SIDEBAR -->
+    <aside class="sidebar">
 
-    <aside class="sidebar" id="sidebar">
-
+        <!-- LOGO -->
         <div class="sidebar-header">
-            <a href="/home" class="sidebar-logo">
-                <span class="logo-icon">OP</span>
-                <span class="logo-text">OP-Funnel</span>
-            </a>
+            <div class="brand-icon">
+                OP
+            </div>
+
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">Operational Platform</span>
+            </div>
         </div>
 
-        <div class="sidebar-home">
-            <a href="/home" class="sidebar-link">
-                <span class="sidebar-icon">⌂</span>
-                <span>Início</span>
-            </a>
-        </div>
-
+        <!-- NAVEGAÇÃO -->
         <nav class="sidebar-nav">
 
+            <!-- OPERACIONAL -->
             <div class="nav-section">
+
                 <span class="nav-section-title">OPERACIONAL</span>
 
-                <a href="/titulos" class="sidebar-link">
-                    <span class="sidebar-icon">▤</span>
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
                     <span>Títulos</span>
                 </a>
 
-                <a href="/cessoes" class="sidebar-link active">
-                    <span class="sidebar-icon">▥</span>
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
                     <span>Cessões</span>
                 </a>
 
-                <a href="/iof" class="sidebar-link">
-                    <span class="sidebar-icon">◈</span>
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
                     <span>IOF</span>
                 </a>
 
-                <a href="/input" class="sidebar-link">
-                    <span class="sidebar-icon">⇧</span>
+                <a href="/input" class="nav-item">
+                    <span class="nav-icon">⇧</span>
                     <span>Input</span>
                 </a>
+
             </div>
 
-
+            <!-- RELATÓRIOS -->
             <div class="nav-section">
-                <span class="nav-section-title">TITULOS</span>
 
-                <a href="/cancelamentos" class="sidebar-link">
-                    <span class="sidebar-icon">✖</span>
-                    <span>Cancelamentos</span>
-                </a>
-            </div>
-
-
-            <div class="nav-section">
                 <span class="nav-section-title">RELATÓRIOS</span>
 
-                <a href="/fechamento" class="sidebar-link">
-                    <span class="sidebar-icon">✖</span>
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
                     <span>Fechamento</span>
                 </a>
 
-                <a href="/consolidado" class="sidebar-link">
-                    <span class="sidebar-icon">▧</span>
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
                     <span>Consolidado</span>
                 </a>
+
             </div>
 
+
+
+    
+            <!-- TITULOS -->
             <div class="nav-section">
+
+                <span class="nav-section-title">TITULOS</span>
+
+                <a href="/cancelamentos-page" class="nav-item">
+                    <span class="nav-icon">✕</span>
+                    <span>Cancelamentos</span>
+                </a>
+
+            </div>
+
+            <!-- RELATÓRIOS BACEN -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">BACEN</span>
+
+                <a href="/cadoc" class="nav-item">
+                    <span class="nav-icon">↻</span>
+                    <span>3044</span>
+                </a>
+
+                <a href="/cadoc-40" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>3040</span>
+                </a>
+
+            </div>
+
+
+            <!-- SISTEMA -->
+            <div class="nav-section">
+
                 <span class="nav-section-title">SISTEMA</span>
 
-                <a href="/configuracoes" class="sidebar-link">
-                    <span class="sidebar-icon">⚙</span>
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
                     <span>Configurações</span>
                 </a>
 
-                <a href="/admin" class="sidebar-link">
-                    <span class="sidebar-icon">♙</span>
+                <a href="/admin" class="nav-item">
+                    <span class="nav-icon">♙</span>
                     <span>Admin</span>
                 </a>
 
-                <a href="/logs" class="sidebar-link">
-                    <span class="sidebar-icon">≡</span>
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
                     <span>Logs</span>
                 </a>
+
             </div>
 
         </nav>
 
+        <!-- USUÁRIO -->
         <div class="sidebar-footer">
-            <div class="sidebar-user">
 
-                <div class="user-avatar">
-                    {{ usuario.nome[:1]|upper if usuario else "U" }}
-                </div>
-
-                <div class="user-info">
-                    <strong>
-                        {{ usuario.nome if usuario else "Usuário" }}
-                    </strong>
-
-                    <small>
-                        {{ usuario.nivel if usuario else "" }}
-                    </small>
-                </div>
-
+            <div class="user-avatar">
+                {{ user.name[:1]|upper if user and user.name else 'U' }}
             </div>
+
+            <div class="user-info">
+                <span class="user-name">
+                    {{ user.name if user and user.name else 'Usuário' }}
+                </span>
+
+                <span class="user-role">
+                    {{ user.role if user and user.role else 'Operacional' }}
+                </span>
+            </div>
+
         </div>
 
     </aside>
-
 
     <!-- CONTEÚDO PRINCIPAL -->
 

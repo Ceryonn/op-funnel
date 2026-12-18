@@ -813,3 +813,56 @@ button:disabled {
     }
 
 }
+
+
+.btn-visualizar-titulo {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-visualizar-titulo:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    transform: translateY(-1px);
+}
+
+/* =====================================================
+   BOTÃO CANCELAR TÍTULO
+===================================================== */
+
+.btn-cancelar-titulo {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-left: 6px;
+}
+
+.btn-cancelar-titulo:hover {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.2);
+}
+
+.btn-cancelar-titulo:active {
+    transform: scale(0.96);
+}
+
+.btn-cancelar-titulo:focus-visible {
+    outline: 2px solid #dc2626;
+    outline-offset: 2px;
+}
