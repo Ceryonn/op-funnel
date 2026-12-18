@@ -1,4 +1,4 @@
-'''
+
 import sqlite3
 
 conn = sqlite3.connect("database/historico_cessoes 1.db")
@@ -29,7 +29,7 @@ try:
 finally:
     conn.close()
 
-'''
+
 '''
 import sqlite3
 
@@ -197,6 +197,7 @@ finally:
 
 '''
 
+'''
 import sqlite3
 
 conn = sqlite3.connect("database/op_funnel.db")
@@ -220,3 +221,192 @@ except Exception as erro:
 
 finally:
     conn.close()
+'''
+
+
+'''
+import sqlite3
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+conn = sqlite3.connect(DB_PATH)
+conn.row_factory = sqlite3.Row
+
+try:
+    print("\n===== DIAGNÓSTICO DOS VALORES =====\n")
+
+    cursor = conn.execute("""
+        SELECT
+            chave,
+            operacao_id,
+            valor_cessao,
+            typeof(valor_cessao) AS tipo_cessao,
+            valor_liberado,
+            typeof(valor_liberado) AS tipo_liberado,
+            iof,
+            typeof(iof) AS tipo_iof
+        FROM operacoes
+        ORDER BY data_cessao DESC
+        LIMIT 30
+    """)
+
+    for row in cursor.fetchall():
+
+        print("-" * 70)
+
+        print(f"Chave: {row['chave']}")
+        print(f"Operação: {row['operacao_id']}")
+
+        print(
+            f"Valor Cessão: {row['valor_cessao']} "
+            f"| Tipo: {row['tipo_cessao']}"
+        )
+
+        print(
+            f"Valor Liberado: {row['valor_liberado']} "
+            f"| Tipo: {row['tipo_liberado']}"
+        )
+
+        print(
+            f"IOF: {row['iof']} "
+            f"| Tipo: {row['tipo_iof']}"
+        )
+
+    print("\n===== FIM DO DIAGNÓSTICO =====")
+
+finally:
+    conn.close()
+
+    
+'''
+
+
+
+'''
+import sqlite3
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+conn = sqlite3.connect(DB_PATH)
+conn.row_factory = sqlite3.Row
+
+try:
+    operacao = input("Digite o número da operação: ").strip()
+
+    row = conn.execute("""
+        SELECT
+            operacao_id,
+            valor_cessao,
+            valor_liberado,
+            iof,
+            dados
+        FROM operacoes
+        WHERE CAST(operacao_id AS TEXT) = ?
+        LIMIT 1
+    """, (operacao,)).fetchone()
+
+    if row is None:
+        print("Operação não encontrada.")
+    else:
+        print("\n===== VALORES ORIGINAIS =====")
+
+        for campo in (
+            "valor_cessao",
+            "valor_liberado",
+            "iof"
+        ):
+            valor = row[campo]
+
+            print(f"\n{campo}:")
+            print(f"Valor original: {valor}")
+            print(f"Tipo: {type(valor).__name__}")
+
+            if isinstance(valor, (int, float)):
+                print(f"Excel receberia: {float(valor)}")
+
+        print("\n===== DADOS JSON =====")
+        print(row["dados"])
+
+finally:
+    conn.close()
+'''
+
+'''
+
+import sqlite3
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "database" / "historico_cessoes 1.db"
+
+DATA_LIMITE = "2026-12-07"
+
+conn = sqlite3.connect(DB_PATH)
+conn.row_factory = sqlite3.Row
+
+try:
+    print("\n===== DIAGNÓSTICO DA EXCLUSÃO =====\n")
+
+    # Verifica quantos registros serão excluídos
+    cursor = conn.execute("""
+        SELECT
+            data_cessao,
+            COUNT(*) AS quantidade
+        FROM operacoes
+        WHERE data_cessao >= ?
+        GROUP BY data_cessao
+        ORDER BY data_cessao
+    """, (DATA_LIMITE,))
+
+    registros = cursor.fetchall()
+
+    total = sum(row["quantidade"] for row in registros)
+
+    for row in registros:
+        print(
+            f"Data: {row['data_cessao']} "
+            f"| Quantidade: {row['quantidade']}"
+        )
+
+    print("\n" + "=" * 60)
+    print(f"TOTAL DE REGISTROS PARA EXCLUSÃO: {total}")
+    print("=" * 60)
+
+    if total == 0:
+        print("\nNenhum registro encontrado.")
+
+    else:
+        confirmacao = input(
+            "\nConfirma a exclusão desses registros? (SIM/NÃO): "
+        )
+
+        if confirmacao.strip().upper() == "SIM":
+
+            cursor = conn.execute("""
+                DELETE FROM operacoes
+                WHERE data_cessao >= ?
+            """, (DATA_LIMITE,))
+
+            excluidos = cursor.rowcount
+
+            conn.commit()
+
+            print(
+                f"\nExclusão realizada com sucesso!"
+                f"\nRegistros excluídos: {excluidos}"
+            )
+
+        else:
+            conn.rollback()
+            print("\nOperação cancelada. Nenhum registro foi excluído.")
+
+    print("\n===== FIM DO PROCESSO =====")
+
+finally:
+    conn.close()
+
+'''

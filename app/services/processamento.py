@@ -1,3 +1,4 @@
+
 import json
 
 import pandas as pd
@@ -9,6 +10,31 @@ from app.services.conversao import (
     converter_centavos
 )
 
+
+REGRAS_FEE = {
+    "SPX CONTA DE PAGAMENTO DIGITAIS LTDA.": ("financiado", 0.005),
+    "MENTORE": ("financiado", 0.0015),
+    "CONNTA SOLUÇÕES": ("financiado", 0.01),
+    "CONNTA SOLUCOES": ("financiado", 0.01),
+    "ALCAR": ("financiado", 0.01),
+    "PPR/PLR": ("financiado", 0.0),
+    "TECNOMOTOR": ("financiado", 1.0),
+    "VALORO": ("liberado", 0.01),
+    "App Credito": ("financiado", 0.01),
+    "REX FINANCEIRA": ("financiado", 0.005),
+    "TUDDO PAY APTARE - ALCAR": ("financiado", 0.01),
+    "TUDDO PAY APTARE - ALPHA": ("financiado", 0.01),
+    "TUDDOPAY APTARE": ("financiado", 0.01),
+    "ALCAR APTARE": ("financiado", 0.01),
+    "REALCARD": ("financiado", 0.006),
+    "RC CARD": ("financiado", 0.006),
+    "CONCEPT": ("financiado", 0.01),
+    "NIO SAQUE": ("financiado", 0.01),
+    "NIO INSTITUICAO DE PAGAMENTO": ("financiado", 0.01),
+    "CPR": ("financiado", 0.004),
+    "SG/CPR": ("financiado", 0.004),    
+    "MENTORE SEC": ("financiado", 0.0015),
+}
 
 def normalizar_codigo(valor):
 
@@ -98,6 +124,54 @@ def formatar_data(valor):
 
         raise ValueError("Data da cessão inválida.")
 
+
+def calcular_fee(empresa, dados, valor_liberado, indice):
+
+    empresa_normalizada = str(empresa or "").strip().upper()
+
+    regra = REGRAS_FEE.get(empresa_normalizada)
+
+    # Empresa sem regra cadastrada
+    if regra is None:
+
+        aviso = (
+            f"Linha {indice + 2}: empresa '{empresa}' "
+            "não possui regra de FEE cadastrada. "
+            "FEE definido como 0."
+        )
+
+        return 0, aviso
+
+    base, taxa = regra
+
+    # Empresas que utilizam valor financiado
+    if base == "financiado":
+
+        valor = dados.get("VALOR_FINANCIADO")
+
+        if valor is None or str(valor).strip() == "":
+            valor = dados.get("VALOR_SOLICITADO")
+
+        if valor is None or str(valor).strip() == "":
+
+            raise ValueError(
+                f"Linha {indice + 2}: "
+                "VALOR_FINANCIADO ou VALOR_SOLICITADO "
+                "não informado para cálculo do FEE."
+            )
+
+        valor_base = converter_centavos(valor)
+
+    # Valoro utiliza valor liberado
+    else:
+
+        valor_base = valor_liberado
+
+    fee = round(valor_base * taxa)
+
+    return fee, None
+
+
 def preparar_registros(
     df,
     empresa,
@@ -107,6 +181,7 @@ def preparar_registros(
 ):
 
     registros = []
+    avisos = []
 
     layout = df.attrs.get("layout")
 
@@ -208,10 +283,9 @@ def preparar_registros(
         if layout == "lote":
 
             obrigatorias = [
+                "TOTAL_DO_EMPRESTIMO",
                 "VALOR_LIBERADO",
-                "TAC",
-                "IOF",
-                "VLR. CESSÃO"
+                "IOF"
             ]
 
         else:
@@ -236,7 +310,6 @@ def preparar_registros(
                 + ", ".join(campos_vazios)
             )
 
-
         # =====================================
         # VALORES FINANCEIROS
         # =====================================
@@ -245,16 +318,14 @@ def preparar_registros(
             dados["VALOR_LIBERADO"]
         )
 
-        tac = converter_centavos(dados["TAC"])
+        tac = converter_centavos(dados.get("TAC") or 0)
         iof = converter_centavos(dados["IOF"])
 
         if layout == "lote":
 
             campos_financeiros = {
-                "VLR. CESSÃO": "valor_cessao",
                 "ÁGIO": "agio",
                 "CUSTO BANCARIZAÇÃO (TC)": "custo",
-                "FEE CARTOS": "fee",
                 "TX FEE": "tx_fee"
             }
 
@@ -269,11 +340,23 @@ def preparar_registros(
                 else:
                     valores[destino] = converter_centavos(valor)
 
-            valor_cessao = valores["valor_cessao"]
+            valor_cessao = converter_centavos(dados["TOTAL_DO_EMPRESTIMO"])
             agio = valores["agio"]
             custo = valores["custo"]
-            fee = valores["fee"]
             tx_fee = valores["tx_fee"]
+
+            # FEE calculado pela empresa
+            fee, aviso = calcular_fee(
+                empresa_registro,
+                dados,
+                valor_liberado,
+                indice
+            )
+
+            agio = fee
+
+            if aviso:
+                avisos.append(aviso)
 
             dados.update({
                 "AGIO": agio / 100,
@@ -291,13 +374,26 @@ def preparar_registros(
 
             agio = 0
             custo = 0
-            fee = 0
             tx_fee = 0
 
+            # FEE calculado pela empresa
+            fee, aviso = calcular_fee(
+                empresa_registro,
+                dados,
+                valor_liberado,
+                indice
+            )
+
+
+            agio = fee
+
+            if aviso:
+                avisos.append(aviso)
+
             dados.update({
-                "AGIO": 0,
+                "AGIO": agio / 100,
                 "CUSTO_BANCARIZACAO_TC": 0,
-                "FEE_CARTOS": 0,
+                "FEE_CARTOS": fee / 100,
                 "TX_FEE": 0,
                 "VLR_CESSAO": valor_cessao / 100
             })
@@ -347,5 +443,8 @@ def preparar_registros(
         }
 
         registros.append(registro)
+
+    # Disponibiliza avisos para a aplicação
+    df.attrs["avisos"] = avisos
 
     return registros

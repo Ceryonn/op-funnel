@@ -55,6 +55,13 @@ document.addEventListener("DOMContentLoaded", () => {
         resultadoErros: document.getElementById("resultado-erros"),
         listaErros: document.getElementById("lista-erros"),
 
+
+
+        // Avisos
+        listaAvisos: document.getElementById("lista-avisos"),
+        resultadoAvisos: document.getElementById("resultado-avisos"),
+        resultadoReativados: document.getElementById("resultado-reativados"),
+
         // Histórico
         historicoBody: document.getElementById("historico-tbody"),
         historicoVazio: document.getElementById("historico-vazio"),
@@ -784,17 +791,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function exibirResultado(resultado) {
 
-        const total = numeroSeguro(
-            resultado.total_registros
-        );
-
-        const importados = numeroSeguro(
-            resultado.importados
-        );
-
-        const duplicados = numeroSeguro(
-            resultado.duplicados
-        );
+        const total = numeroSeguro(resultado.total_registros);
+        const importados = numeroSeguro(resultado.importados);
+        const duplicados = numeroSeguro(resultado.duplicados);
+        const reativados = numeroSeguro(resultado.reativados);
 
         // Indicadores
 
@@ -807,6 +807,11 @@ document.addEventListener("DOMContentLoaded", () => {
         elementos.resultadoDuplicados.textContent =
             formatarNumero(duplicados);
 
+        if (elementos.resultadoReativados) {
+            elementos.resultadoReativados.textContent =
+                formatarNumero(reativados);
+        }
+
         // Mensagem
 
         elementos.resultadoMensagem.textContent =
@@ -815,9 +820,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Status
 
-        const status = String(
-            resultado.status || "Concluído"
-        );
+        const status = String(resultado.status || "Concluído");
 
         elementos.resultadoStatus.textContent = status;
 
@@ -829,22 +832,19 @@ document.addEventListener("DOMContentLoaded", () => {
             statusNormalizado.includes("erro") ||
             statusNormalizado.includes("falha")
         ) {
-
             classeStatus = "badge-danger";
 
         } else if (
             statusNormalizado.includes("parcial") ||
             statusNormalizado.includes("aviso")
         ) {
-
             classeStatus = "badge-warning";
-
         }
 
         elementos.resultadoStatus.className =
             `badge ${classeStatus}`;
 
-        // Ocorrências
+        // Erros
 
         const erros = obterErros(resultado.erros);
 
@@ -870,6 +870,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
+        // Avisos
+
+        const avisos = obterErros(resultado.avisos);
+
+        if (elementos.listaAvisos && elementos.resultadoAvisos) {
+
+            elementos.listaAvisos.innerHTML = "";
+
+            if (avisos.length) {
+
+                avisos.forEach(aviso => {
+
+                    const li = document.createElement("li");
+
+                    li.textContent = aviso;
+
+                    elementos.listaAvisos.appendChild(li);
+
+                });
+
+                elementos.resultadoAvisos.classList.remove("hidden");
+
+            } else {
+
+                elementos.resultadoAvisos.classList.add("hidden");
+
+            }
+
+        }
+
         // Mostrar resultado
 
         elementos.resultado.classList.remove("hidden");
@@ -880,7 +910,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     }
-
 
     // =========================================
     // 17. IMPORTAR PLANILHA

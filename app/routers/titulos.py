@@ -572,13 +572,16 @@ def consultar_titulos(
 # HELPERS EXCEL
 # =========================================
 
+
 def converter_valor_excel(valor):
 
     if valor is None:
         return None
 
     if isinstance(valor, (int, float)):
-        return valor
+
+        # Os valores inteiros do banco estão em centavos.
+        return valor / 100
 
     if isinstance(valor, str):
 
@@ -587,19 +590,29 @@ def converter_valor_excel(valor):
         if not texto:
             return None
 
-        try:
+        texto = (
+            texto
+            .replace("R$", "")
+            .replace(" ", "")
+        )
 
-            normalizado = texto.replace("R$", "").strip()
+        if "," in texto and "." in texto:
 
-            if "," in normalizado:
-
-                normalizado = (
-                    normalizado
+            if texto.rfind(",") > texto.rfind("."):
+                texto = (
+                    texto
                     .replace(".", "")
                     .replace(",", ".")
                 )
+            else:
+                texto = texto.replace(",", "")
 
-            return float(normalizado)
+        elif "," in texto:
+
+            texto = texto.replace(",", ".")
+
+        try:
+            return float(texto)
 
         except (ValueError, TypeError):
             return valor

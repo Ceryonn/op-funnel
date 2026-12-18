@@ -1,0 +1,714 @@
+
+/* =====================================================
+   OP-FUNNEL — IOF
+===================================================== */
+
+.page-iof {
+    min-height: 100vh;
+}
+
+/* =====================================================
+   CONTEÚDO
+===================================================== */
+
+.page-iof .page-content {
+    padding: 30px;
+    width: 100%;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.page-iof .page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+}
+
+.page-iof .page-heading h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #17263B;
+    margin: 0 0 7px;
+}
+
+.page-iof .page-heading p {
+    font-size: 14px;
+    color: #7B8798;
+    margin: 0;
+}
+
+/* =====================================================
+   FILTROS
+===================================================== */
+
+.page-iof .filtros-container {
+    background: #FFFFFF;
+    border: 1px solid #E7EBF1;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(16, 27, 45, 0.03);
+}
+
+.page-iof .filtros-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+
+.page-iof .filtros-header h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #17263B;
+    margin: 0 0 5px;
+}
+
+.page-iof .filtros-header p {
+    font-size: 13px;
+    color: #8792A2;
+    margin: 0;
+}
+
+.page-iof .btn-limpar {
+    background: #F5F7FA;
+    border: 1px solid #E1E6ED;
+    color: #657286;
+    padding: 9px 15px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.page-iof .btn-limpar:hover {
+    background: #E9EEF5;
+    color: #17263B;
+}
+
+/* =====================================================
+   CAMPOS
+===================================================== */
+
+.page-iof .filtro-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.page-iof .filtro-item label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #566477;
+}
+
+.page-iof .filtro-item input {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid #DCE2EA;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    color: #26364B;
+    background: #FFFFFF;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.page-iof .filtro-item input:focus {
+    border-color: #3978C6;
+    box-shadow: 0 0 0 3px rgba(57, 120, 198, 0.10);
+}
+
+/* =====================================================
+   DATA
+===================================================== */
+
+.page-iof .filtros-datas {
+    display: grid;
+    grid-template-columns: minmax(280px, 650px);
+    gap: 24px;
+    border-top: 1px solid #EDF0F4;
+    padding-top: 22px;
+}
+
+.page-iof .filtro-data-grupo h3 {
+    color: #566477;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 0 0 13px;
+}
+
+.page-iof .filtro-data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+/* =====================================================
+   AÇÕES DOS FILTROS
+===================================================== */
+
+.page-iof .filtros-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 22px;
+}
+
+.page-iof .btn-primary {
+    background: #245B96;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 11px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.page-iof .btn-primary:hover {
+    background: #194777;
+}
+
+.page-iof .btn-primary:active {
+    transform: scale(0.98);
+}
+
+.page-iof .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   INDICADORES
+===================================================== */
+
+.page-iof .indicadores-container {
+    background: #FFFFFF;
+    border: 1px solid #E7EBF1;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(16, 27, 45, 0.03);
+}
+
+.page-iof .indicadores-header {
+    margin-bottom: 20px;
+}
+
+.page-iof .indicadores-header h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #17263B;
+    margin: 0 0 6px;
+}
+
+.page-iof .indicadores-header p {
+    color: #8792A2;
+    font-size: 12px;
+    margin: 0;
+}
+
+.page-iof .indicadores-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.page-iof .indicador-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #E7EBF1;
+    border-radius: 9px;
+    background: #FAFBFD;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.page-iof .indicador-card:hover {
+    border-color: #CBD8E8;
+    transform: translateY(-2px);
+}
+
+.page-iof .indicador-principal {
+    background: #F0F6FD;
+    border-color: #DCE9F8;
+}
+
+.page-iof .indicador-info {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+.page-iof .indicador-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7B8798;
+}
+
+.page-iof .indicador-valor {
+    color: #26364B;
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.page-iof .indicador-principal .indicador-valor {
+    color: #245B96;
+}
+
+.page-iof .indicador-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 9px;
+    background: #EDF2F8;
+    color: #245B96;
+    font-size: 21px;
+}
+
+.page-iof .indicador-principal .indicador-icon {
+    background: #DCEBFA;
+}
+
+/* =====================================================
+   RESULTADOS
+===================================================== */
+
+.page-iof .resultados-container {
+    background: #FFFFFF;
+    border: 1px solid #E7EBF1;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(16, 27, 45, 0.03);
+}
+
+.page-iof .resultados-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.page-iof .resultados-header h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #17263B;
+    margin: 0 0 6px;
+}
+
+.page-iof .resultados-header p {
+    color: #8792A2;
+    font-size: 12px;
+    margin: 0;
+}
+
+.page-iof .resultados-header p strong {
+    color: #245B96;
+}
+
+/* =====================================================
+   EXPORTAÇÃO EXCEL
+===================================================== */
+
+.page-iof .resultados-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.page-iof .btn-exportar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #F0F6FD;
+    border: 1px solid #D8E6F5;
+    color: #245B96;
+    padding: 10px 16px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+
+.page-iof .btn-exportar span {
+    font-size: 17px;
+    line-height: 1;
+}
+
+.page-iof .btn-exportar:hover:not(:disabled) {
+    background: #E1EDF9;
+    border-color: #B9D0EA;
+}
+
+.page-iof .btn-exportar:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* =====================================================
+   TABELAS
+===================================================== */
+
+.page-iof .tabela-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 1px solid #E9EDF2;
+    border-radius: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #B8C5D5 #F5F7FA;
+}
+
+.page-iof .tabela-wrapper::-webkit-scrollbar {
+    height: 9px;
+}
+
+.page-iof .tabela-wrapper::-webkit-scrollbar-track {
+    background: #F5F7FA;
+}
+
+.page-iof .tabela-wrapper::-webkit-scrollbar-thumb {
+    background: #B8C5D5;
+    border-radius: 10px;
+}
+
+/* =====================================================
+   TABELA DETALHADA
+===================================================== */
+
+#tabelaIOF {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    text-align: left;
+}
+
+#tabelaIOF thead {
+    background: #F5F7FA;
+}
+
+#tabelaIOF th {
+    padding: 15px 14px;
+    color: #647186;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    border-bottom: 1px solid #E6EAF0;
+}
+
+#tabelaIOF td {
+    padding: 15px 14px;
+    color: #475569;
+    border-bottom: 1px solid #EDF0F4;
+    white-space: nowrap;
+}
+
+#tabelaIOF tbody tr {
+    transition: background 0.15s;
+}
+
+#tabelaIOF tbody tr:hover {
+    background: #F0F6FD;
+}
+
+#tabelaIOF tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* DATA */
+
+#tabelaIOF th:nth-child(1),
+#tabelaIOF td:nth-child(1) {
+    min-width: 125px;
+}
+
+/* OPERAÇÃO */
+
+#tabelaIOF th:nth-child(2),
+#tabelaIOF td:nth-child(2) {
+    min-width: 180px;
+}
+
+#tabelaIOF tbody td:nth-child(2) {
+    font-weight: 600;
+    color: #26364B;
+}
+
+/* CESSÃO */
+
+#tabelaIOF th:nth-child(3),
+#tabelaIOF td:nth-child(3) {
+    min-width: 100px;
+}
+
+#tabelaIOF tbody td:nth-child(3) {
+    font-weight: 700;
+    color: #245B96;
+}
+
+/* QUANTIDADE */
+
+#tabelaIOF th:nth-child(4),
+#tabelaIOF td:nth-child(4) {
+    min-width: 160px;
+    text-align: center;
+}
+
+/* IOF */
+
+#tabelaIOF th:nth-child(5),
+#tabelaIOF td:nth-child(5) {
+    min-width: 150px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#tabelaIOF tbody td:nth-child(5) {
+    font-weight: 700;
+    color: #245B96;
+}
+
+/* =====================================================
+   TABELA CONSOLIDADA
+===================================================== */
+
+#tabelaConsolidado {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    text-align: left;
+}
+
+#tabelaConsolidado thead {
+    background: #F5F7FA;
+}
+
+#tabelaConsolidado th {
+    padding: 15px 14px;
+    color: #647186;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    border-bottom: 1px solid #E6EAF0;
+}
+
+#tabelaConsolidado td {
+    padding: 15px 14px;
+    color: #475569;
+    border-bottom: 1px solid #EDF0F4;
+    white-space: nowrap;
+}
+
+#tabelaConsolidado tbody tr {
+    transition: background 0.15s;
+}
+
+#tabelaConsolidado tbody tr:hover {
+    background: #F0F6FD;
+}
+
+#tabelaConsolidado tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* OPERAÇÃO */
+
+#tabelaConsolidado th:nth-child(1),
+#tabelaConsolidado td:nth-child(1) {
+    min-width: 200px;
+}
+
+#tabelaConsolidado tbody td:nth-child(1) {
+    font-weight: 600;
+    color: #26364B;
+}
+
+/* QUANTIDADES */
+
+#tabelaConsolidado th:nth-child(2),
+#tabelaConsolidado td:nth-child(2),
+#tabelaConsolidado th:nth-child(3),
+#tabelaConsolidado td:nth-child(3) {
+    min-width: 165px;
+    text-align: center;
+}
+
+/* IOF TOTAL */
+
+#tabelaConsolidado th:nth-child(4),
+#tabelaConsolidado td:nth-child(4) {
+    min-width: 160px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#tabelaConsolidado tbody td:nth-child(4) {
+    font-weight: 700;
+    color: #245B96;
+}
+
+/* =====================================================
+   LOADING
+===================================================== */
+
+#loadingIOF {
+    padding: 30px;
+    text-align: center;
+    color: #718096;
+    font-size: 13px;
+}
+
+/* =====================================================
+   ESTADO VAZIO
+===================================================== */
+
+#iofVazio,
+#consolidadoVazio {
+    text-align: center;
+    padding: 55px 20px;
+}
+
+#iofVazio h3,
+#consolidadoVazio h3 {
+    color: #344256;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+#iofVazio p,
+#consolidadoVazio p {
+    color: #8994A3;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* =====================================================
+   RESPONSIVIDADE
+===================================================== */
+
+@media (max-width: 1100px) {
+
+    .page-iof .page-content {
+        padding: 22px;
+    }
+
+    .page-iof .filtros-datas {
+        grid-template-columns: 1fr;
+    }
+
+    .page-iof .indicadores-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .page-iof .page-content {
+        padding: 16px;
+    }
+
+    .page-iof .filtros-container,
+    .page-iof .indicadores-container,
+    .page-iof .resultados-container {
+        padding: 17px;
+    }
+
+    .page-iof .filtros-header {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .page-iof .filtros-header h2,
+    .page-iof .resultados-header h2,
+    .page-iof .indicadores-header h2 {
+        font-size: 15px;
+    }
+
+    .page-iof .filtro-data-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .page-iof .indicadores-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-iof .indicador-card {
+        padding: 16px;
+    }
+
+    .page-iof .indicador-valor {
+        font-size: 20px;
+    }
+
+    .page-iof .resultados-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .page-iof .resultados-actions {
+        width: 100%;
+    }
+
+    .page-iof .btn-exportar {
+        width: 100%;
+    }
+
+    .page-iof .tabela-wrapper {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .page-iof .filtros-header {
+        flex-direction: column;
+    }
+
+    .page-iof .btn-limpar {
+        width: 100%;
+    }
+
+    .page-iof .filtro-data-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-iof .filtros-actions .btn-primary {
+        width: 100%;
+    }
+
+    .page-iof .indicador-valor {
+        font-size: 19px;
+    }
+
+}

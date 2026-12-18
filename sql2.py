@@ -23,7 +23,7 @@ conn.close()
 
 '''
 
-
+'''
 import sqlite3
 from pathlib import Path
 
@@ -51,7 +51,7 @@ for registro in cursor.fetchall():
 
 conn.close()
 
-
+'''
 '''
 
 import sqlite3

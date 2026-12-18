@@ -1,0 +1,577 @@
+
+{% extends "base.html" %}
+
+{% block title %}IOF | OP-Funnel{% endblock %}
+
+{% block body_class %}page-iof{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/iof.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-header">
+            <a href="/home" class="sidebar-logo">
+                <span class="logo-icon">OP</span>
+                <span class="logo-text">OP-Funnel</span>
+            </a>
+        </div>
+
+        <div class="sidebar-home">
+            <a href="/home" class="sidebar-link">
+                <span class="sidebar-icon">⌂</span>
+                <span>Início</span>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+                <span class="nav-section-title">OPERACIONAL</span>
+
+                <a href="/titulos" class="sidebar-link">
+                    <span class="sidebar-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="sidebar-link">
+                    <span class="sidebar-icon">▥</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="sidebar-link active">
+                    <span class="sidebar-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="sidebar-link">
+                    <span class="sidebar-icon">⇧</span>
+                    <span>Input</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">RELATÓRIOS</span>
+
+                <a href="/fechamento" class="sidebar-link">
+                    <span class="sidebar-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="sidebar-link">
+                    <span class="sidebar-icon">▧</span>
+                    <span>Consolidado</span>
+                </a>
+            </div>
+
+
+
+
+            <!-- TITULOS -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">TITULOS</span>
+
+                <a href="/cancelamentos" class="nav-item">
+                    <span class="nav-icon">✕</span>
+                    <span>Cancelamentos</span>
+                </a>
+
+            </div>
+
+            
+            <!-- RELATÓRIOS BACEN -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">BACEN</span>
+
+                <a href="/cadoc" class="nav-item">
+                    <span class="nav-icon">↻</span>
+                    <span>3044</span>
+                </a>
+
+                <a href="/cadoc-40" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>3040</span>
+                </a>
+
+            </div>
+
+
+            <div class="nav-section">
+                <span class="nav-section-title">SISTEMA</span>
+
+                <a href="/configuracoes" class="sidebar-link">
+                    <span class="sidebar-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="sidebar-link">
+                    <span class="sidebar-icon">♙</span>
+                    <span>Admin</span>
+                </a>
+
+                <a href="/logs" class="sidebar-link">
+                    <span class="sidebar-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+            </div>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <div class="sidebar-user">
+
+                <div class="user-avatar">
+                    {{ usuario.nome[:1]|upper if usuario else "U" }}
+                </div>
+
+                <div class="user-info">
+
+                    <strong>
+                        {{ usuario.nome if usuario else "Usuário" }}
+                    </strong>
+
+                    <small>
+                        {{ usuario.nivel if usuario else "" }}
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button
+                    type="button"
+                    class="sidebar-toggle"
+                    id="sidebarToggle"
+                    aria-label="Abrir menu"
+                >
+                    ☰
+                </button>
+
+                <div class="breadcrumb">
+                    <a href="/home">Início</a>
+                    <span>/</span>
+                    <span>IOF</span>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <span class="topbar-user">
+                    {{ usuario.nome if usuario else "Usuário" }}
+                </span>
+
+            </div>
+
+        </header>
+
+
+        <!-- PÁGINA -->
+
+        <section class="page-content">
+
+            <!-- CABEÇALHO -->
+
+            <div class="page-heading">
+
+                <div>
+
+                    <h1>IOF</h1>
+
+                    <p>
+                        Consulta e consolidação dos valores de IOF por operação e cessão.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- FILTROS -->
+
+            <section class="filtros-container">
+
+                <div class="filtros-header">
+
+                    <div>
+
+                        <h2>Consulta de IOF</h2>
+
+                        <p>
+                            Selecione o período para consultar os valores de IOF.
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        id="limparFiltros"
+                        class="btn-limpar"
+                    >
+                        Limpar filtros
+                    </button>
+
+                </div>
+
+
+                <!-- PERÍODO -->
+
+                <div class="filtros-datas">
+
+                    <div class="filtro-data-grupo">
+
+                        <h3>Período da cessão</h3>
+
+                        <div class="filtro-data-grid">
+
+                            <div class="filtro-item">
+
+                                <label for="dataInicio">
+                                    Data inicial
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataInicio"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="filtro-item">
+
+                                <label for="dataFim">
+                                    Data final
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="dataFim"
+                                    required
+                                >
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- AÇÕES -->
+
+                <div class="filtros-actions">
+
+                    <button
+                        type="button"
+                        id="aplicarFiltros"
+                        class="btn-primary"
+                    >
+                        Consultar IOF
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- INDICADORES GERAIS -->
+
+            <section class="indicadores-container">
+
+                <div class="indicadores-header">
+
+                    <div>
+
+                        <h2>Resumo do período</h2>
+
+                        <p>
+                            Consolidado geral dos registros encontrados.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="indicadores-grid">
+
+                    <!-- TOTAL IOF -->
+
+                    <div class="indicador-card indicador-principal">
+
+                        <div class="indicador-info">
+
+                            <span class="indicador-label">
+                                IOF total
+                            </span>
+
+                            <strong
+                                id="totalIOF"
+                                class="indicador-valor"
+                            >
+                                R$ 0,00
+                            </strong>
+
+                        </div>
+
+                        <div class="indicador-icon">
+                            ◈
+                        </div>
+
+                    </div>
+
+
+                    <!-- TOTAL CESSÕES -->
+
+                    <div class="indicador-card">
+
+                        <div class="indicador-info">
+
+                            <span class="indicador-label">
+                                Quantidade de cessões
+                            </span>
+
+                            <strong
+                                id="totalCessoes"
+                                class="indicador-valor"
+                            >
+                                0
+                            </strong>
+
+                        </div>
+
+                        <div class="indicador-icon">
+                            ▥
+                        </div>
+
+                    </div>
+
+
+                    <!-- TOTAL TÍTULOS -->
+
+                    <div class="indicador-card">
+
+                        <div class="indicador-info">
+
+                            <span class="indicador-label">
+                                Quantidade de títulos
+                            </span>
+
+                            <strong
+                                id="totalTitulos"
+                                class="indicador-valor"
+                            >
+                                0
+                            </strong>
+
+                        </div>
+
+                        <div class="indicador-icon">
+                            ▤
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- RESULTADOS DETALHADOS -->
+
+            <section class="resultados-container">
+
+                <div class="resultados-header">
+
+                    <div>
+
+                        <h2>Detalhamento por cessão</h2>
+
+                        <p>
+
+                            <strong id="totalRegistros">0</strong>
+                            registros encontrados
+
+                        </p>
+
+                    </div>
+
+
+                    <div class="resultados-actions">
+
+                        <button
+                            type="button"
+                            id="exportarExcel"
+                            class="btn-exportar"
+                            disabled
+                        >
+                            <span>⇩</span>
+                            Exportar Excel
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- LOADING -->
+
+                <div id="loadingIOF" hidden>
+
+                    Carregando relatório de IOF...
+
+                </div>
+
+
+                <!-- TABELA DETALHADA -->
+
+                <div class="tabela-wrapper">
+
+                    <table id="tabelaIOF">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Data da cessão</th>
+
+                                <th>Operação</th>
+
+                                <th>Cessão</th>
+
+                                <th>Quantidade de títulos</th>
+
+                                <th>IOF total</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabelaIOFBody">
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- ESTADO VAZIO -->
+
+                <div id="iofVazio" hidden>
+
+                    <h3>Nenhum registro encontrado</h3>
+
+                    <p>
+                        Não encontramos registros de IOF para o período selecionado.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- CONSOLIDADO POR EMPRESA -->
+
+            <section class="resultados-container consolidado-container">
+
+                <div class="resultados-header">
+
+                    <div>
+
+                        <h2>Consolidado por operação</h2>
+
+                        <p>
+                            Resumo dos valores agrupados por empresa.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="tabela-wrapper">
+
+                    <table id="tabelaConsolidado">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Operação</th>
+
+                                <th>Quantidade de cessões</th>
+
+                                <th>Quantidade de títulos</th>
+
+                                <th>IOF total</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tabelaConsolidadoBody">
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- ESTADO VAZIO DO CONSOLIDADO -->
+
+                <div id="consolidadoVazio" hidden>
+
+                    <h3>Nenhum consolidado disponível</h3>
+
+                    <p>
+                        Não existem operações para apresentar no período selecionado.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="/static/js/iof.js"></script>
+
+{% endblock %}

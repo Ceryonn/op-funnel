@@ -121,6 +121,7 @@ def upload_planilha(
             arquivo_origem=arquivo.filename
         )
 
+
         resultado = importar_registros(
             registros=registros,
             usuario_id=current_user.id,
@@ -128,7 +129,8 @@ def upload_planilha(
             arquivo_origem=arquivo.filename,
             empresa=empresa,
             cessao=cessao,
-            data_cessao=data_cessao
+            data_cessao=data_cessao,
+            avisos=df.attrs.get("avisos", [])
         )
 
         return resultado

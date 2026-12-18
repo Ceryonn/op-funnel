@@ -1,0 +1,416 @@
+
+{% extends "base.html" %}
+
+{% block title %}Cancelamentos | OP-Funnel{% endblock %}
+
+{% block body_class %}home-page cancelamentos-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/cancelamentos.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <div class="brand-icon">OP</div>
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">Operational Platform</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+                <span class="nav-section-title">OPERACIONAL</span>
+
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="nav-item">
+                    <span class="nav-icon">⇧</span>
+                    <span>Importação</span>
+                </a>
+
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">RELATÓRIOS</span>
+
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
+                    <span>Consolidado</span>
+                </a>
+            </div>
+
+
+
+            <!-- TITULOS -->
+            <div class="nav-section">
+
+                <span class="nav-section-title">TITULOS</span>
+
+                <a href="/cancelamentos" class="nav-item">
+                    <span class="nav-icon">✕</span>
+                    <span>Cancelamentos</span>
+                </a>
+
+            </div>
+
+            
+            <div class="nav-section">
+                <span class="nav-section-title">BACEN</span>
+
+                <a href="/cadoc" class="nav-item">
+                    <span class="nav-icon">↻</span>
+                    <span>3044</span>
+                </a>
+
+                <a href="/cadoc-40" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>3040</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">SISTEMA</span>
+
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="nav-item">
+                    <span class="nav-icon">♙</span>
+                    <span>Admin</span>
+                </a>
+
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+            </div>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-avatar">
+                {{ user.name[:1]|upper if user and user.name else 'U' }}
+            </div>
+
+            <div class="user-info">
+                <span class="user-name">
+                    {{ user.name if user and user.name else 'Usuário' }}
+                </span>
+                <span class="user-role">
+                    {{ user.role if user and user.role else 'Operacional' }}
+                </span>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>OP-Funnel</span>
+                <span class="breadcrumb-separator">/</span>
+                <span>Operacional</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>Cancelamentos</strong>
+            </div>
+        </header>
+
+        <section class="page-content">
+
+            <!-- CABEÇALHO -->
+            <div class="cancelamentos-header">
+                <div>
+                    <span class="welcome-label">GESTÃO OPERACIONAL</span>
+                    <h1>Cancelamentos</h1>
+                    <p>
+                        Consulte títulos cancelados e acompanhe
+                        o histórico de eventos e reimportações.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="btn-atualizar"
+                    class="btn btn-secondary"
+                >
+                    ↻ Atualizar
+                </button>
+            </div>
+
+            <!-- INDICADORES -->
+            <div class="cancelamentos-metrics">
+
+                <div class="card cancelamento-metric">
+                    <div class="metric-icon metric-icon-danger">⊘</div>
+                    <div>
+                        <span>Total de cancelamentos</span>
+                        <strong id="metric-total">0</strong>
+                    </div>
+                </div>
+
+                <div class="card cancelamento-metric">
+                    <div class="metric-icon metric-icon-warning">◷</div>
+                    <div>
+                        <span>Cancelamentos recentes</span>
+                        <strong id="metric-recentes">0</strong>
+                    </div>
+                </div>
+
+                <div class="card cancelamento-metric">
+                    <div class="metric-icon metric-icon-success">↻</div>
+                    <div>
+                        <span>Títulos reimportados</span>
+                        <strong id="metric-reativados">0</strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- LISTAGEM -->
+            <div class="card cancelamentos-card">
+
+                <div class="card-header">
+                    <div>
+                        <h3>Histórico de cancelamentos</h3>
+                        <p>
+                            Consulte os registros e seus respectivos eventos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- FILTROS -->
+                    <div class="cancelamentos-toolbar">
+
+                        <div class="search-field">
+                            <span>⌕</span>
+                            <input
+                                type="text"
+                                id="filtro-busca"
+                                class="form-control"
+                                placeholder="Buscar CCB, empresa ou operação..."
+                            >
+                        </div>
+
+                        <input
+                            type="date"
+                            id="filtro-data-inicial"
+                            class="form-control filter-date"
+                            aria-label="Data inicial"
+                        >
+
+                        <input
+                            type="date"
+                            id="filtro-data-final"
+                            class="form-control filter-date"
+                            aria-label="Data final"
+                        >
+
+                        <select
+                            id="filtro-status"
+                            class="form-control filter-status"
+                        >
+                            <option value="">Todos os status</option>
+                            <option value="cancelada">Cancelada</option>
+                            <option value="reativada">Reimportada</option>
+                        </select>
+
+                        <button
+                            type="button"
+                            id="btn-limpar-filtros"
+                            class="btn btn-secondary"
+                        >
+                            Limpar
+                        </button>
+
+                    </div>
+
+                    <!-- TABELA -->
+                    <div class="table-wrapper">
+
+                        <table class="table cancelamentos-table">
+
+                            <thead>
+                                <tr>
+                                    <th>CCB / Identificador</th>
+                                    <th>Empresa</th>
+                                    <th>Operação</th>
+                                    <th>Cessão</th>
+                                    <th>Data do evento</th>
+                                    <th>Responsável</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="cancelamentos-tbody">
+                                <tr>
+                                    <td colspan="8" class="text-center">
+                                        Carregando cancelamentos...
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div
+                        id="cancelamentos-vazio"
+                        class="cancelamentos-empty hidden"
+                    >
+                        <div class="empty-icon">⊘</div>
+                        <strong>Nenhum cancelamento encontrado</strong>
+                        <p>
+                            Não existem registros para os filtros selecionados.
+                        </p>
+                    </div>
+
+                    <div class="cancelamentos-footer">
+                        <span id="total-resultados">
+                            0 registros encontrados
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- MODAL DE DETALHES -->
+<div id="modal-cancelamento" class="modal-overlay hidden">
+
+    <div class="modal-container">
+
+        <div class="modal-header">
+            <div>
+                <span class="welcome-label">AUDITORIA</span>
+                <h3>Detalhes do cancelamento</h3>
+            </div>
+
+            <button
+                type="button"
+                id="fechar-modal"
+                class="modal-close"
+            >
+                ✕
+            </button>
+        </div>
+
+        <div class="modal-body">
+
+            <div id="modal-loading" class="text-center hidden">
+                Carregando informações...
+            </div>
+
+            <div id="modal-conteudo">
+
+                <div class="detail-grid">
+
+                    <div class="detail-item">
+                        <span>Identificador</span>
+                        <strong id="detalhe-identificador">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Chave</span>
+                        <strong id="detalhe-chave">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Empresa</span>
+                        <strong id="detalhe-empresa">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Operação</span>
+                        <strong id="detalhe-operacao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Cessão</span>
+                        <strong id="detalhe-cessao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Data da cessão</span>
+                        <strong id="detalhe-data-cessao">-</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Status atual</span>
+                        <strong id="detalhe-status">-</strong>
+                    </div>
+
+                </div>
+
+                <div class="detail-section">
+                    <h4>Histórico de eventos</h4>
+
+                    <div id="detalhe-eventos" class="event-list">
+                        <p class="text-muted">
+                            Nenhum evento encontrado.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="modal-footer">
+            <button
+                type="button"
+                id="fechar-modal-footer"
+                class="btn btn-secondary"
+            >
+                Fechar
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/cancelamentos.js"></script>
+{% endblock %}

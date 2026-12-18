@@ -16,7 +16,7 @@ from app.models import User
 from app import models
 
 # Routers
-from app.routers import auth, titulos, importacao, cessoes
+from app.routers import auth, titulos, importacao, cessoes, iof, cancelamentos
 from app.services.historico import criar_tabela_historico
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -68,6 +68,9 @@ app.include_router(auth.router)
 app.include_router(titulos.router)
 app.include_router(importacao.router)
 app.include_router(cessoes.router)
+app.include_router(iof.router)
+app.include_router(cancelamentos.router)
+
 
 
 # =========================================
@@ -176,6 +179,7 @@ async def setup_2fa_page(request: Request):
 # PENDENCIAS
 #
 
+# Saiu de pendencia 15.12
 @app.get("/cessoes")
 async def homepage(request: Request):
 
@@ -188,18 +192,35 @@ async def homepage(request: Request):
         }
     )
 
+
+# Saiu de pendencia 18.12
+
 @app.get("/iof")
 async def homepage(request: Request):
 
     return templates.TemplateResponse(
         request=request,
-        name="yup.html",
+        name="iof.html",
         context={
-            "titulo": "Entrar",
+            "titulo": "Exportador de IOF",
             "versao": "1.0.0"
         }
     )
 
+
+@app.get("/cancelamentos-page")
+async def cancelamentos(request: Request):
+
+    return templates.TemplateResponse(
+        request=request,
+        name="cancelamentos.html",
+        context={
+            "titulo": "Cancelamentos",
+            "versao": "1.0.1"
+        }
+    )
+
+# Saiu de pendencia 1x.12
 
 @app.get("/input")
 async def homepage(request: Request):

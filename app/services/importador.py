@@ -50,7 +50,12 @@ def identificar_titulo(dados):
 def buscar_titulos_existentes(conn):
 
     sql = text("""
-        SELECT cessao, dados
+        SELECT
+            chave,
+            cessao,
+            operacao_id,
+            dados,
+            cancelado
         FROM operacoes
     """)
 
@@ -67,12 +72,98 @@ def buscar_titulos_existentes(conn):
             identificador = identificar_titulo(dados)
 
             if identificador:
-                existentes[identificador] = str(linha.cessao)
+
+                existentes[identificador] = {
+                    "chave": str(linha.chave),
+                    "cessao": str(linha.cessao),
+                    "operacao_id": str(linha.operacao_id),
+                    "cancelado": bool(linha.cancelado)
+                }
 
         except (ValueError, TypeError, AttributeError):
             continue
 
     return existentes
+
+
+def registrar_evento_cancelamento(
+    conn,
+    operacao_id,
+    chave,
+    usuario_id,
+    usuario_nome,
+    evento,
+    motivo=None
+):
+
+    conn.execute(
+        text("""
+            INSERT INTO historico_cancelamentos (
+                operacao_id,
+                chave,
+                usuario_id,
+                usuario_nome,
+                evento,
+                motivo,
+                criado_em
+            )
+            VALUES (
+                :operacao_id,
+                :chave,
+                :usuario_id,
+                :usuario_nome,
+                :evento,
+                :motivo,
+                datetime('now', 'localtime')
+            )
+        """),
+        {
+            "operacao_id": str(operacao_id),
+            "chave": str(chave),
+            "usuario_id": usuario_id,
+            "usuario_nome": usuario_nome,
+            "evento": evento,
+            "motivo": motivo
+        }
+    )
+
+
+def reativar_operacao(
+    conn,
+    registro_existente,
+    registro_novo,
+    usuario_id,
+    usuario_nome
+):
+
+    conn.execute(
+        text("""
+            UPDATE operacoes
+            SET
+                cancelado = 0,
+                cancelado_em = NULL,
+                cancelado_por_id = NULL,
+                cancelado_por_nome = NULL
+            WHERE chave = :chave
+              AND cancelado = 1
+        """),
+        {
+            "chave": registro_existente["chave"]
+        }
+    )
+
+    registrar_evento_cancelamento(
+        conn=conn,
+        operacao_id=registro_novo["operacao_id"],
+        chave=registro_existente["chave"],
+        usuario_id=usuario_id,
+        usuario_nome=usuario_nome,
+        evento="reativacao",
+        motivo=(
+            f"CCB reimportada automaticamente. "
+            f"Nova cessão: {registro_novo['cessao']}."
+        )
+    )
 
 
 
@@ -83,13 +174,17 @@ def importar_registros(
     arquivo_origem,
     empresa,
     cessao,
-    data_cessao
+    data_cessao,
+    avisos=None
 ):
 
     total = len(registros)
     importados = 0
+    reativados = 0
     duplicados = 0
+
     erros = []
+    avisos = list(avisos or [])
 
     titulos_processados = {}
 
@@ -101,7 +196,6 @@ def importar_registros(
 
     operacao_historico = ", ".join(operacoes)
 
-    # Identifica se é uma importação em lote
     primeiro_dado = (
         json.loads(registros[0]["dados"])
         if registros else {}
@@ -137,8 +231,6 @@ def importar_registros(
 
         with engine_historico.begin() as conn:
 
-            # 1. Cria o histórico dentro da transação
-
             historico_id = registrar_importacao(
                 usuario_id=usuario_id,
                 usuario_nome=usuario_nome,
@@ -155,11 +247,12 @@ def importar_registros(
                 conn=conn
             )
 
-            # 2. Busca os títulos já existentes
-
             titulos_existentes = buscar_titulos_existentes(conn)
 
-            # 3. Processa os registros
+
+            # =====================================
+            # PROCESSAR REGISTROS
+            # =====================================
 
             for registro in registros:
 
@@ -173,18 +266,44 @@ def importar_registros(
                         "Não foi possível identificar o título."
                     )
 
+                # =====================================
+                # TÍTULO JÁ EXISTENTE
+                # =====================================
+
                 if identificador in titulos_existentes:
 
-                    cessao_existente = titulos_existentes[identificador]
+                    registro_existente = titulos_existentes[identificador]
 
-                    duplicados += 1
+                    # Título cancelado:
+                    # não reativar e permitir nova importação.
 
-                    erros.append(
-                        f"Título {identificador[1]} já está presente "
-                        f"na cessão {cessao_existente}."
-                    )
+                    if registro_existente["cancelado"]:
 
-                    continue
+                        avisos.append(
+                            f"CCB {identificador[1]} possui cancelamento anterior. "
+                            f"O registro cancelado foi preservado e a nova "
+                            f"importação será realizada como novo registro."
+                        )
+
+                        # Preserva o registro cancelado no banco.
+                        # Permite inserir uma nova ocorrência.
+                        titulos_existentes.pop(identificador)
+
+                    else:
+                        duplicados += 1
+
+                        erros.append(
+                            f"Título {identificador[1]} já está presente "
+                            f"na cessão {registro_existente['cessao']}, "
+                            f"operação {registro_existente['operacao_id']}."
+                        )
+
+                        continue        
+                
+                
+                # =====================================
+                # DUPLICADO NA MESMA PLANILHA
+                # =====================================
 
                 if identificador in titulos_processados:
 
@@ -198,6 +317,10 @@ def importar_registros(
                     )
 
                     continue
+
+                # =====================================
+                # NOVA OPERAÇÃO
+                # =====================================
 
                 try:
 
@@ -250,15 +373,22 @@ def importar_registros(
 
                     importados += 1
 
-                    titulos_processados[identificador] = str(cessao)
+                    titulos_processados[identificador] = str(
+                        registro["cessao"]
+                    )
 
-                    titulos_existentes[identificador] = str(cessao)
+                    titulos_existentes[identificador] = {
+                        "chave": str(registro["chave"]),
+                        "cessao": str(registro["cessao"]),
+                        "operacao_id": str(registro["operacao_id"]),
+                        "cancelado": False
+                    }
 
                 except IntegrityError:
 
                     existente = conn.execute(
                         text("""
-                            SELECT cessao
+                            SELECT cessao, operacao_id
                             FROM operacoes
                             WHERE chave = :chave
                         """),
@@ -273,14 +403,17 @@ def importar_registros(
 
                         erros.append(
                             f"Título {identificador[1]} já está presente "
-                            f"na cessão {existente.cessao}."
+                            f"na cessão {existente.cessao}, "
+                            f"operação {existente.operacao_id}."
                         )
 
                         continue
 
                     raise
 
-            # 4. Atualiza o histórico
+            # =====================================
+            # ATUALIZAR HISTÓRICO DA IMPORTAÇÃO
+            # =====================================
 
             conn.execute(
                 text("""
@@ -305,10 +438,8 @@ def importar_registros(
 
     except Exception as exc:
 
-        # A transação da importação foi revertida.
-        # Registra a falha em uma nova transação.
-
         importados = 0
+        reativados = 0
         duplicados = 0
         status = "falha"
 
@@ -333,7 +464,9 @@ def importar_registros(
         "historico_id": historico_id,
         "total_registros": total,
         "importados": importados,
+        "reativados": reativados,
         "duplicados": duplicados,
         "erros": erros,
+        "avisos": avisos,
         "status": status
     }
