@@ -712,3 +712,35 @@
     }
 
 }
+
+
+.iof-lancamento-positivo {
+    background: #ffffff;
+}
+
+.iof-lancamento-cancelado {
+    background: #fff1f0;
+}
+
+.iof-lancamento-cancelado td {
+    color: #b42318;
+}
+
+.iof-tipo-lancamento {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #e8f1ff;
+    color: #2456a6;
+}
+
+.iof-lancamento-cancelado .iof-tipo-lancamento {
+    background: #fee4e2;
+    color: #b42318;
+}
+
+.iof-lancamento-cancelado .iof-valor {
+    font-weight: 700;
+}

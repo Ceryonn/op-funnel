@@ -102,6 +102,10 @@ def construir_filtros(
     filtros = []
     parametros = []
 
+    filtros.append(
+        "COALESCE(cancelado, 0) = 0"
+    )
+
     # Empresa
     if empresa:
 
@@ -241,6 +245,7 @@ def listar_empresas(
         FROM operacoes
 
         WHERE empresa IS NOT NULL
+        AND COALESCE(cancelado, 0) = 0
 
         ORDER BY empresa COLLATE NOCASE
     """)
@@ -271,6 +276,7 @@ def listar_cessoes(
 
         WHERE empresa = ?
         AND cessao IS NOT NULL
+        AND COALESCE(cancelado, 0) = 0
 
         ORDER BY
             CAST(cessao AS INTEGER) DESC,
@@ -493,6 +499,7 @@ def consultar_titulos_cessao(
     filtros_grupo = """
         empresa = ?
         AND CAST(cessao AS TEXT) = ?
+        AND COALESCE(cancelado, 0) = 0
     """
 
     parametros_grupo = [

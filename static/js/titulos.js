@@ -884,13 +884,13 @@ async function exportarTitulos(somenteSelecionados = false) {
 
 async function cancelarTitulo(operacaoId, chave) {
 
-    if (!operacaoId || operacaoId === "-") {
-        notificar("Identificação da operação inválida.", "error");
+    if (!chave || chave === "-") {
+        notificar("Identificação do título inválida.", "error");
         return;
     }
 
     const confirmar = window.confirm(
-        `Deseja realmente cancelar o título da operação ${operacaoId}?\n\n` +
+        `Deseja realmente cancelar este título da operação ${operacaoId}?\n\n` +
         "Essa ação irá cancelar somente este título."
     );
 
@@ -899,7 +899,7 @@ async function cancelarTitulo(operacaoId, chave) {
     try {
 
         const resultado = await requisicao(
-            `/cancelamentos/${encodeURIComponent(operacaoId)}/cancelar`,
+            `/cancelamentos/titulo/${encodeURIComponent(chave)}/cancelar`,
             {
                 method: "POST",
                 body: JSON.stringify({
@@ -929,7 +929,6 @@ async function cancelarTitulo(operacaoId, chave) {
     }
 
 }
-
 
 // =====================================================
 // DETALHES DO TÍTULO

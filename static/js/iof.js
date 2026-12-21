@@ -3,79 +3,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     "use strict";
 
-    // =====================================================
-    // CONFIGURAÇÕES
-    // =====================================================
-
     const API_URL = "/api/iof";
 
-    // =====================================================
-    // ELEMENTOS DO DOM
-    // =====================================================
-
     const elements = {
-
-        dataInicio:
-            document.getElementById("dataInicio"),
-
-        dataFim:
-            document.getElementById("dataFim"),
-
-        btnAplicar:
-            document.getElementById("aplicarFiltros"),
-
-        btnLimpar:
-            document.getElementById("limparFiltros"),
-
-        btnExportar:
-            document.getElementById("exportarExcel"),
-
-        loading:
-            document.getElementById("loadingIOF"),
-
-        resultados:
-            document.getElementById("resultadosIOF"),
-
-        empty:
-            document.getElementById("iofVazio"),
-
-        tabelaDetalhada:
-            document.getElementById("tabelaIOFBody"),
-
-        tabelaConsolidada:
-            document.getElementById("tabelaConsolidadoBody"),
-
-        totalCessoes:
-            document.getElementById("totalCessoes"),
-
-        totalTitulos:
-            document.getElementById("totalTitulos"),
-
-        totalIOF:
-            document.getElementById("totalIOF"),
-
-        periodoExibido:
-            document.getElementById("periodoExibido")
-
+        dataInicio: document.getElementById("dataInicio"),
+        dataFim: document.getElementById("dataFim"),
+        btnAplicar: document.getElementById("aplicarFiltros"),
+        btnLimpar: document.getElementById("limparFiltros"),
+        btnExportar: document.getElementById("exportarExcel"),
+        loading: document.getElementById("loadingIOF"),
+        empty: document.getElementById("iofVazio"),
+        tabelaDetalhada: document.getElementById("tabelaIOFBody"),
+        tabelaConsolidada: document.getElementById("tabelaConsolidadoBody"),
+        totalCessoes: document.getElementById("totalCessoes"),
+        totalTitulos: document.getElementById("totalTitulos"),
+        totalIOF: document.getElementById("totalIOF"),
+        totalRegistros: document.getElementById("totalRegistros")
     };
-
-
-    // =====================================================
-    // ESTADO DA APLICAÇÃO
-    // =====================================================
 
     const state = {
-
         loading: false,
-
         dataInicio: "",
-
         dataFim: "",
-
         relatorio: null
-
     };
-
 
     // =====================================================
     // UTILITÁRIOS
@@ -83,118 +34,83 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function formatarMoeda(valor) {
 
-        const numero = Number(valor || 0) / 100;
-
-        return numero.toLocaleString("pt-BR", {
-
+        return (Number(valor || 0) / 100).toLocaleString("pt-BR", {
             style: "currency",
-
             currency: "BRL"
-
         });
 
     }
-
 
     function formatarData(data) {
 
         if (!data) return "-";
 
-        const valor = String(data).substring(0, 10);
+        const partes = String(data).substring(0, 10).split("-");
 
-        const partes = valor.split("-");
-
-        if (partes.length !== 3) return valor;
+        if (partes.length !== 3) return data;
 
         return `${partes[2]}/${partes[1]}/${partes[0]}`;
 
     }
-
 
     function escaparHTML(valor) {
 
         return String(valor ?? "").replace(
             /[&<>"']/g,
             caractere => ({
-
                 "&": "&amp;",
-
                 "<": "&lt;",
-
                 ">": "&gt;",
-
                 '"': "&quot;",
-
                 "'": "&#039;"
-
             })[caractere]
         );
 
     }
 
-
     function notificar(mensagem, tipo = "info") {
 
         if (typeof window.showToast === "function") {
-
             window.showToast(mensagem, tipo);
-
-            return;
-
+        } else {
+            console.info(`[${tipo.toUpperCase()}] ${mensagem}`);
         }
 
-        console.info(`[${tipo.toUpperCase()}] ${mensagem}`);
-
     }
-
 
     function exibirLoading(ativo) {
 
         state.loading = ativo;
 
         if (elements.loading) {
-
             elements.loading.hidden = !ativo;
-
         }
 
         if (elements.btnAplicar) {
-
             elements.btnAplicar.disabled = ativo;
-
         }
 
         if (elements.btnExportar) {
-
-            elements.btnExportar.disabled = ativo;
-
+            elements.btnExportar.disabled = ativo || !state.relatorio;
         }
 
     }
-
 
     function exibirVazio(ativo) {
 
         if (elements.empty) {
-
             elements.empty.hidden = !ativo;
-
         }
 
     }
 
-
     // =====================================================
-    // VALIDAÇÃO DO PERÍODO
+    // VALIDAÇÃO
     // =====================================================
 
     function validarFiltros() {
 
-        const inicio = state.dataInicio;
-
-        const fim = state.dataFim;
-
-        if (!inicio || !fim) {
+        if (!state.dataInicio || !state.dataFim) {
 
             notificar(
                 "Informe a data inicial e a data final.",
@@ -205,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-        if (inicio > fim) {
+        if (state.dataInicio > state.dataFim) {
 
             notificar(
                 "A data inicial não pode ser maior que a final.",
@@ -220,25 +136,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     // =====================================================
-    // REQUISIÇÕES HTTP
+    // REQUISIÇÕES
     // =====================================================
 
     async function requisicao(url, opcoes = {}) {
 
         const resposta = await fetch(url, {
-
             credentials: "same-origin",
-
             ...opcoes
-
         });
 
         if (resposta.status === 401) {
 
             window.location.href = "/";
-
             throw new Error("Sessão expirada.");
 
         }
@@ -248,11 +159,8 @@ document.addEventListener("DOMContentLoaded", () => {
             let mensagem = "Erro ao comunicar com o servidor.";
 
             try {
-
                 const erro = await resposta.json();
-
                 mensagem = erro.detail || mensagem;
-
             } catch (_) {}
 
             throw new Error(mensagem);
@@ -263,74 +171,53 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
-    // =====================================================
-    // CONSTRUÇÃO DA QUERY
-    // =====================================================
-
     function construirQuery() {
 
-        const params = new URLSearchParams({
-
+        return new URLSearchParams({
             data_inicio: state.dataInicio,
-
             data_fim: state.dataFim
-
-        });
-
-        return params.toString();
+        }).toString();
 
     }
 
-
     // =====================================================
-    // CARREGAMENTO DO RELATÓRIO
+    // CARREGAR RELATÓRIO
     // =====================================================
 
     async function carregarRelatorio() {
 
-        if (state.loading) return;
-
-        if (!validarFiltros()) return;
+        if (state.loading || !validarFiltros()) return;
 
         exibirLoading(true);
-
         exibirVazio(false);
 
         try {
 
-            const query = construirQuery();
-
             const resposta = await requisicao(
-                `${API_URL}?${query}`
+                `${API_URL}?${construirQuery()}`
             );
 
             const dados = await resposta.json();
 
-            if (!dados || typeof dados !== "object") {
-
-                throw new Error(
-                    "A API retornou uma resposta inválida."
-                );
-
+            if (!dados || !Array.isArray(dados.detalhado)) {
+                throw new Error("Resposta inválida da API de IOF.");
             }
 
             state.relatorio = dados;
 
             renderizarRelatorio(dados);
 
-            if (!dados.detalhado?.length) {
+            exibirVazio(!dados.detalhado.length);
 
-                exibirVazio(true);
-
+            if (elements.btnExportar) {
+                elements.btnExportar.disabled = !dados.detalhado.length;
             }
 
         } catch (erro) {
 
-            console.error(
-                "Erro ao carregar relatório IOF:",
-                erro
-            );
+            console.error("Erro ao carregar IOF:", erro);
+
+            state.relatorio = null;
 
             notificar(erro.message, "error");
 
@@ -342,9 +229,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     // =====================================================
-    // RENDERIZAÇÃO DO RELATÓRIO
+    // RENDERIZAÇÃO GERAL
     // =====================================================
 
     function renderizarRelatorio(dados) {
@@ -355,63 +241,77 @@ document.addEventListener("DOMContentLoaded", () => {
 
         renderizarTotais(dados.total_geral || {});
 
-        renderizarPeriodo(dados.periodo || {});
-
     }
 
-
     // =====================================================
-    // TABELA DETALHADA
+    // TABELA DETALHADA - 7 COLUNAS
     // =====================================================
 
     function renderizarTabelaDetalhada(registros) {
 
         if (!elements.tabelaDetalhada) return;
 
-        if (!registros.length) {
-
-            elements.tabelaDetalhada.innerHTML = "";
-
-            return;
-
+        if (elements.totalRegistros) {
+            elements.totalRegistros.textContent =
+                registros.length.toLocaleString("pt-BR");
         }
 
-        elements.tabelaDetalhada.innerHTML = registros.map(item => `
+        if (!registros.length) {
+            elements.tabelaDetalhada.innerHTML = "";
+            return;
+        }
 
-            <tr>
+        elements.tabelaDetalhada.innerHTML = registros.map(item => {
 
-                <td>
-                    ${formatarData(item.data_cessao)}
-                </td>
+            const cancelado = item.tipo_lancamento === "CANCELADOS";
 
-                <td>
-                    ${escaparHTML(item.empresa || "-")}
-                </td>
+            const classe = cancelado
+                ? "iof-lancamento-cancelado"
+                : "iof-lancamento-ativo";
 
-                <td>
-                    <strong>
-                        ${escaparHTML(item.cessao || "-")}
-                    </strong>
-                </td>
+            const situacao = cancelado
+                ? `<span class="iof-status-cancelado">CANCELADO</span>`
+                : `<span class="iof-status-ativo">CESSÃO</span>`;
 
-                <td>
-                    <span class="iof-quantidade">
+            return `
+                <tr class="${classe}">
+
+                    <td>
+                        ${formatarData(item.data_cessao)}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(item.empresa || "-")}
+                    </td>
+
+                    <td>
+                        <strong>${escaparHTML(item.cessao || "-")}</strong>
+                    </td>
+
+                    <td>
+                        ${situacao}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(item.tipo_pessoa || "-")}
+                    </td>
+
+                    <td>
                         ${Number(
                             item.quantidade_titulos || 0
                         ).toLocaleString("pt-BR")}
-                    </span>
-                </td>
+                    </td>
 
-                <td class="iof-valor">
-                    ${formatarMoeda(item.iof_total)}
-                </td>
+                    <td class="iof-valor ${cancelado ? "iof-valor-cancelado" : ""}">
+                        ${formatarMoeda(item.iof_total)}
+                    </td>
 
-            </tr>
+                </tr>
+            `;
 
-        `).join("");
+        }).join("");
 
     }
-
 
     // =====================================================
     // TABELA CONSOLIDADA
@@ -422,11 +322,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!elements.tabelaConsolidada) return;
 
         if (!registros.length) {
-
             elements.tabelaConsolidada.innerHTML = "";
-
             return;
-
         }
 
         elements.tabelaConsolidada.innerHTML = registros.map(item => `
@@ -434,9 +331,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <tr>
 
                 <td>
-                    <strong>
-                        ${escaparHTML(item.empresa || "-")}
-                    </strong>
+                    <strong>${escaparHTML(item.empresa || "-")}</strong>
+                </td>
+
+                <td>
+                    ${escaparHTML(item.tipo_pessoa || "-")}
                 </td>
 
                 <td>
@@ -461,9 +360,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     // =====================================================
-    // TOTAIS GERAIS
+    // INDICADORES
     // =====================================================
 
     function renderizarTotais(totais) {
@@ -471,18 +369,16 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elements.totalCessoes) {
 
             elements.totalCessoes.textContent =
-                Number(
-                    totais.quantidade_cessoes || 0
-                ).toLocaleString("pt-BR");
+                Number(totais.quantidade_cessoes || 0)
+                    .toLocaleString("pt-BR");
 
         }
 
         if (elements.totalTitulos) {
 
             elements.totalTitulos.textContent =
-                Number(
-                    totais.quantidade_titulos || 0
-                ).toLocaleString("pt-BR");
+                Number(totais.quantidade_titulos || 0)
+                    .toLocaleString("pt-BR");
 
         }
 
@@ -495,22 +391,65 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-
     // =====================================================
-    // PERÍODO EXIBIDO
+    // APLICAR FILTROS
     // =====================================================
 
-    function renderizarPeriodo(periodo) {
+    function aplicarFiltros() {
 
-        if (!elements.periodoExibido) return;
+        state.dataInicio = elements.dataInicio?.value || "";
+        state.dataFim = elements.dataFim?.value || "";
 
-        elements.periodoExibido.textContent =
-
-            `${formatarData(periodo.data_inicio)} até ` +
-            `${formatarData(periodo.data_fim)}`;
+        carregarRelatorio();
 
     }
 
+    // =====================================================
+    // LIMPAR FILTROS
+    // =====================================================
+
+    function limparFiltros() {
+
+        state.dataInicio = "";
+        state.dataFim = "";
+        state.relatorio = null;
+
+        if (elements.dataInicio) elements.dataInicio.value = "";
+        if (elements.dataFim) elements.dataFim.value = "";
+
+        if (elements.tabelaDetalhada) {
+            elements.tabelaDetalhada.innerHTML = "";
+        }
+
+        if (elements.tabelaConsolidada) {
+            elements.tabelaConsolidada.innerHTML = "";
+        }
+
+        if (elements.totalCessoes) {
+            elements.totalCessoes.textContent = "0";
+        }
+
+        if (elements.totalTitulos) {
+            elements.totalTitulos.textContent = "0";
+        }
+
+        if (elements.totalIOF) {
+            elements.totalIOF.textContent = formatarMoeda(0);
+        }
+
+        if (elements.totalRegistros) {
+            elements.totalRegistros.textContent = "0";
+        }
+
+        if (elements.btnExportar) {
+            elements.btnExportar.disabled = true;
+        }
+
+        exibirVazio(false);
+
+        notificar("Filtros limpos.", "info");
+
+    }
 
 
 
@@ -520,51 +459,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function exportarExcel() {
 
-        if (state.loading) return;
+        if (state.loading || !state.relatorio) return;
 
         if (!validarFiltros()) return;
 
         try {
 
             if (elements.btnExportar) {
-
                 elements.btnExportar.disabled = true;
-
             }
 
-            const query = construirQuery();
-
-            const resposta = await fetch(
-                `${API_URL}/exportar?${query}`,
-                {
-                    method: "GET",
-                    credentials: "same-origin"
-                }
+            const resposta = await requisicao(
+                `${API_URL}/exportar?${construirQuery()}`
             );
-
-            if (resposta.status === 401) {
-
-                window.location.href = "/";
-
-                throw new Error("Sessão expirada.");
-
-            }
-
-            if (!resposta.ok) {
-
-                let mensagem = "Erro ao exportar relatório.";
-
-                try {
-
-                    const erro = await resposta.json();
-
-                    mensagem = erro.detail || mensagem;
-
-                } catch (_) {}
-
-                throw new Error(mensagem);
-
-            }
 
             const blob = await resposta.blob();
 
@@ -599,105 +506,15 @@ document.addEventListener("DOMContentLoaded", () => {
         } finally {
 
             if (elements.btnExportar) {
-
-                elements.btnExportar.disabled = false;
-
+                elements.btnExportar.disabled = !state.relatorio;
             }
 
         }
 
     }
 
-
     // =====================================================
-    // APLICAR FILTROS
-    // =====================================================
-
-    function aplicarFiltros() {
-
-        state.dataInicio =
-            elements.dataInicio?.value || "";
-
-        state.dataFim =
-            elements.dataFim?.value || "";
-
-        carregarRelatorio();
-
-    }
-
-
-    // =====================================================
-    // LIMPAR FILTROS
-    // =====================================================
-
-    function limparFiltros() {
-
-        state.dataInicio = "";
-
-        state.dataFim = "";
-
-        state.relatorio = null;
-
-        if (elements.dataInicio) {
-
-            elements.dataInicio.value = "";
-
-        }
-
-        if (elements.dataFim) {
-
-            elements.dataFim.value = "";
-
-        }
-
-        if (elements.tabelaDetalhada) {
-
-            elements.tabelaDetalhada.innerHTML = "";
-
-        }
-
-        if (elements.tabelaConsolidada) {
-
-            elements.tabelaConsolidada.innerHTML = "";
-
-        }
-
-        if (elements.totalCessoes) {
-
-            elements.totalCessoes.textContent = "0";
-
-        }
-
-        if (elements.totalTitulos) {
-
-            elements.totalTitulos.textContent = "0";
-
-        }
-
-        if (elements.totalIOF) {
-
-            elements.totalIOF.textContent = formatarMoeda(0);
-
-        }
-
-        if (elements.periodoExibido) {
-
-            elements.periodoExibido.textContent = "-";
-
-        }
-
-        exibirVazio(false);
-
-        notificar(
-            "Filtros limpos.",
-            "info"
-        );
-
-    }
-
-
-    // =====================================================
-    // EVENTOS — BOTÃO APLICAR
+    // EVENTOS
     // =====================================================
 
     elements.btnAplicar?.addEventListener(
@@ -705,51 +522,31 @@ document.addEventListener("DOMContentLoaded", () => {
         aplicarFiltros
     );
 
-
-    // =====================================================
-    // EVENTOS — BOTÃO LIMPAR
-    // =====================================================
-
     elements.btnLimpar?.addEventListener(
         "click",
         limparFiltros
     );
-
-
-    // =====================================================
-    // EVENTOS — EXPORTAR EXCEL
-    // =====================================================
 
     elements.btnExportar?.addEventListener(
         "click",
         exportarExcel
     );
 
-
-    // =====================================================
-    // EVENTOS — ENTER NOS FILTROS
-    // =====================================================
-
     [
         elements.dataInicio,
         elements.dataFim
-
     ].forEach(campo => {
 
         campo?.addEventListener("keydown", evento => {
 
             if (evento.key === "Enter") {
-
                 evento.preventDefault();
-
                 aplicarFiltros();
-
             }
 
         });
 
     });
-
 
     // =====================================================
     // INICIALIZAÇÃO
@@ -782,28 +579,22 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         state.dataInicio = dataLocalISO(primeiroDia);
-
         state.dataFim = dataLocalISO(hoje);
 
         if (elements.dataInicio) {
-
             elements.dataInicio.value = state.dataInicio;
-
         }
 
         if (elements.dataFim) {
-
             elements.dataFim.value = state.dataFim;
-
         }
 
         await carregarRelatorio();
 
     }
 
-
     // =====================================================
-    // EXPOSIÇÃO PARA DEBUG
+    // DEBUG
     // =====================================================
 
     window.IOFApp = {
@@ -820,12 +611,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     };
 
-
-    // =====================================================
-    // EXECUÇÃO
-    // =====================================================
-
     inicializar();
 
-
 });
+

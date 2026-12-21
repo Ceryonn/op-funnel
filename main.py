@@ -16,7 +16,7 @@ from app.models import User
 from app import models
 
 # Routers
-from app.routers import auth, titulos, importacao, cessoes, iof, cancelamentos
+from app.routers import auth, titulos, importacao, cessoes, iof, cancelamentos, relatorio_3044
 from app.services.historico import criar_tabela_historico
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,7 +70,7 @@ app.include_router(importacao.router)
 app.include_router(cessoes.router)
 app.include_router(iof.router)
 app.include_router(cancelamentos.router)
-
+app.include_router(relatorio_3044.router)
 
 
 # =========================================
@@ -233,6 +233,19 @@ async def homepage(request: Request):
             "versao": "1.0.0"
         }
     )
+
+@app.get("/cadoc-44")
+async def cadoc3044(request: Request):
+
+    return templates.TemplateResponse(
+        request=request,
+        name="relatorio_3044.html",
+        context={
+            "titulo": "Geração CADOC 3044",
+            "versao": "1.0.0"
+        }
+    )
+
 
 @app.get("/fechamento")
 async def homepage(request: Request):

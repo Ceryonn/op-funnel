@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}CADOC 3044 | OP-Funnel{% endblock %}
+
+{% block body_class %}home-page relatorio-3044-page{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/relatorio_3044.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+    <div class="sidebar-header">
+        <div class="brand-icon">OP</div>
+
+        <div class="brand-info">
+            <span class="brand-name">OP-Funnel</span>
+            <span class="brand-description">Operational Platform</span>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+
+        <div class="nav-section">
+            <span class="nav-section-title">OPERACIONAL</span>
+
+            <a href="/titulos" class="nav-item">
+                <span class="nav-icon">▤</span>
+                <span>Títulos</span>
+            </a>
+
+            <a href="/cessoes" class="nav-item">
+                <span class="nav-icon">▧</span>
+                <span>Cessões</span>
+            </a>
+
+            <a href="/iof" class="nav-item">
+                <span class="nav-icon">◈</span>
+                <span>IOF</span>
+            </a>
+
+            <a href="/input" class="nav-item">
+                <span class="nav-icon">⇧</span>
+                <span>Input</span>
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <span class="nav-section-title">RELATÓRIOS</span>
+
+            <a href="/fechamento" class="nav-item">
+                <span class="nav-icon">▦</span>
+                <span>Fechamento</span>
+            </a>
+
+            <a href="/consolidado" class="nav-item">
+                <span class="nav-icon">▥</span>
+                <span>Consolidado</span>
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <span class="nav-section-title">TÍTULOS</span>
+
+            <a href="/cancelamentos-page" class="nav-item">
+                <span class="nav-icon">✕</span>
+                <span>Cancelamentos</span>
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <span class="nav-section-title">BACEN</span>
+
+            <a href="/cadoc-44" class="nav-item active">
+                <span class="nav-icon">↻</span>
+                <span>3044</span>
+            </a>
+
+            <a href="/cadoc-40" class="nav-item">
+                <span class="nav-icon">▤</span>
+                <span>3040</span>
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <span class="nav-section-title">SISTEMA</span>
+
+            <a href="/configuracoes" class="nav-item">
+                <span class="nav-icon">⚙</span>
+                <span>Configurações</span>
+            </a>
+
+            <a href="/admin" class="nav-item">
+                <span class="nav-icon">♙</span>
+                <span>Admin</span>
+            </a>
+
+            <a href="/logs" class="nav-item">
+                <span class="nav-icon">≡</span>
+                <span>Logs</span>
+            </a>
+        </div>
+
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-avatar">
+            {{ usuario.nome[:1]|upper if usuario and usuario.nome else 'U' }}
+        </div>
+
+        <div class="user-info">
+            <span class="user-name">
+                {{ usuario.nome if usuario and usuario.nome else 'Usuário' }}
+            </span>
+
+            <span class="user-role">
+                {{ usuario.nivel if usuario and usuario.nivel else 'Operacional' }}
+            </span>
+        </div>
+    </div>
+
+</aside>
+
+<!-- CONTEÚDO PRINCIPAL -->
+<main class="main-content">
+
+    <header class="topbar">
+        <div class="breadcrumb">
+            <span>OP-Funnel</span>
+            <span class="breadcrumb-separator">/</span>
+            <span>BACEN</span>
+            <span class="breadcrumb-separator">/</span>
+            <strong>3044</strong>
+        </div>
+    </header>
+
+    <section class="page-content">
+
+        <div class="welcome-section">
+            <span class="welcome-label">RELATÓRIOS BACEN</span>
+
+            <h1>CADOC 3044</h1>
+
+            <p>
+                Gere a remessa de operações de crédito,
+                contemplando eventos de concessão e cessão
+                conforme o período informado.
+            </p>
+        </div>
+
+        <!-- CONFIGURAÇÃO DO RELATÓRIO -->
+        <section class="report-card">
+
+            <div class="report-card-header">
+                <div>
+                    <h2>Parâmetros da remessa</h2>
+                    <p>
+                        Informe o período de referência para geração
+                        do relatório.
+                    </p>
+                </div>
+
+                <span class="report-tag">BACEN 3044</span>
+            </div>
+
+            <form id="formRelatorio3044">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="dataInicio">
+                            Data inicial
+                        </label>
+
+                        <input
+                            type="date"
+                            id="dataInicio"
+                            name="data_inicio"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dataFim">
+                            Data final
+                        </label>
+
+                        <input
+                            type="date"
+                            id="dataFim"
+                            name="data_fim"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="report-info">
+                    <span class="info-icon">ⓘ</span>
+
+                    <p>
+                        O sistema identificará independentemente
+                        as concessões (entradas) e cessões (saídas)
+                        ocorridas dentro do período selecionado.
+                    </p>
+                </div>
+
+                <div class="report-actions">
+                    <button
+                        type="submit"
+                        id="btnGerar3044"
+                        class="btn-primary"
+                    >
+                        <span>↻</span>
+                        Gerar relatório
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- RESULTADO -->
+        <section
+            class="report-card report-result"
+            id="resultado3044"
+            hidden
+        >
+
+            <div class="report-card-header">
+                <div>
+                    <h2>Resultado da geração</h2>
+                    <p id="periodoResultado">
+                        Remessa processada.
+                    </p>
+                </div>
+
+                <span class="report-status" id="statusResultado">
+                    Concluído
+                </span>
+            </div>
+
+            <div class="result-summary">
+
+                <div class="result-item">
+                    <span class="result-label">
+                        Operações
+                    </span>
+
+                    <strong id="totalOperacoes">0</strong>
+                </div>
+
+                <div class="result-item">
+                    <span class="result-label">
+                        Concessões
+                    </span>
+
+                    <strong id="totalConcessoes">0</strong>
+                </div>
+
+                <div class="result-item">
+                    <span class="result-label">
+                        Cessões
+                    </span>
+
+                    <strong id="totalCessoes">0</strong>
+                </div>
+
+                <div class="result-item">
+                    <span class="result-label">
+                        Erros
+                    </span>
+
+                    <strong id="totalErros">0</strong>
+                </div>
+
+            </div>
+
+            <div
+                class="report-error-list"
+                id="listaErros"
+                hidden
+            >
+                <h3>Ocorrências</h3>
+                <ul id="erros3044"></ul>
+            </div>
+
+            <div class="download-actions">
+
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    id="baixarCsv3044"
+                >
+                    ↓ Exportar CSV
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-primary"
+                    id="baixarJson3044"
+                >
+                    ↓ Exportar JSON
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- MENSAGEM DE PROCESSAMENTO -->
+        <div
+            class="report-loading"
+            id="loading3044"
+            hidden
+        >
+            <span class="loading-spinner"></span>
+            <span>Processando operações...</span>
+        </div>
+
+        <div
+            class="report-message"
+            id="mensagem3044"
+            role="alert"
+            hidden
+        ></div>
+
+    </section>
+
+</main>
+
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="/static/js/home.js"></script>
+
+<script src="/static/js/relatorio_3044.js"></script>
+
+{% endblock %}
