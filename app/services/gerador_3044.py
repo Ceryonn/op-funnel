@@ -1,9 +1,14 @@
 
-import csv
 import json
-from datetime import datetime, date
+
+from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.utils import get_column_letter
 
 from app.services.montador_3044 import (
     CNPJ_IF,
@@ -14,6 +19,7 @@ from app.services.montador_3044 import (
     identificar_cessionario,
     montar_ipoc,
     texto,
+    montar_operacao_3044,
 )
 
 
@@ -21,11 +27,64 @@ from app.services.montador_3044 import (
 # CONFIGURAÇÕES
 # ============================================================
 
+IDENTIFICADORES = {
+    "cpf/cnpj raiz",
+    "contrato",
+    "mod",
+    "ipoc",
+    "cdcessionario"
+}
+
+CAMPOS_MONETARIOS = {
+    "saldoDevedor",
+    "valorConcessao",
+    "valorCessao"
+}
+
+CAMPOS_DATA = {
+    "dataSaldoDevedor",
+    "dataConcessao",
+    "dataCessao"
+}
+
+CAMPOS_INTEIROS = {
+    "tp_p",
+    "acao",
+    "acaoconcessao",
+    "acaocessao"
+}
+
+LARGURAS_COLUNAS = {
+    "CPF/CNPJ Raiz": 18,
+    "Contrato": 22,
+    "Mod": 10,
+    "Tp_p": 10,
+    "acao": 10,
+    "ipoc": 42,
+    "saldoDevedor": 18,
+    "dataSaldoDevedor": 20,
+    "atraso": 12,
+    "acaoConcessao": 16,
+    "dataConcessao": 18,
+    "valorConcessao": 18,
+    "acaoCessao": 14,
+    "dataCessao": 18,
+    "cdCessionario": 18,
+    "valorCessao": 18
+}
+
+
+# ============================================================
+# CONVERSÕES
+# ============================================================
+
 def converter_valor(valor):
+
     if valor is None or texto(valor) == "":
         return None
 
     try:
+
         numero = Decimal(str(valor))
 
         if not numero.is_finite():
@@ -39,158 +98,154 @@ def converter_valor(valor):
         )
 
     except (InvalidOperation, ValueError):
-        raise ValueError(f"Valor monetário inválido: {valor}")
+
+        raise ValueError(
+            f"Valor monetário inválido: {valor}"
+        )
 
 
 def data_iso(valor):
+
     data = converter_data(valor)
 
     if data is None:
-        raise ValueError(f"Data inválida: {valor}")
+
+        raise ValueError(
+            f"Data inválida: {valor}"
+        )
 
     return data.strftime("%Y-%m-%d")
 
 
-# ============================================================
-# MONTAGEM DE UMA OPERAÇÃO JSON
-# ============================================================
+def converter_identificador(valor):
 
-def montar_operacao_json(operacao, data_relatorio):
+    """
+    Mantém identificadores como texto.
+    Nunca converte CPF, contrato, MOD ou IPOC para número.
+    """
 
-    dados = operacao["dados"]
+    if valor is None:
+        return ""
 
-    documento = normalizar_documento(
-        dados.get("DOCUMENTO")
-    )
+    if isinstance(valor, (float, Decimal)):
 
-    contrato = texto(
-        dados.get("COD_OPERACAO")
-        or operacao.get("operacao_id")
-    )
+        numero = Decimal(str(valor))
 
-    empresa = texto(
-        dados.get("EMPRESA")
-        or operacao.get("empresa")
-    )
+        if not numero.is_finite():
 
-    if not documento:
-        raise ValueError("Documento não informado.")
+            raise ValueError(
+                f"Identificador inválido: {valor}"
+            )
 
-    if not contrato:
-        raise ValueError("Contrato não informado.")
+        return format(numero, "f").removesuffix(".0")
 
-    tipo_pessoa = 2 if len(documento) == 8 else 1
+    return str(valor).strip()
 
-    modalidade = identificar_modalidade(
-        dados,
-        documento,
-        empresa
-    )
 
-    if not modalidade:
+def converter_data_excel(valor):
+
+    if valor is None or valor == "":
+        return None
+
+    data = converter_data(valor)
+
+    if data is None:
+
         raise ValueError(
-            f"Modalidade não identificada: {empresa}"
+            f"Data inválida para Excel: {valor}"
         )
 
-    ipoc = montar_ipoc(
-        documento,
-        contrato,
-        modalidade,
-        tipo_pessoa,
-        CNPJ_IF
+    return datetime.combine(
+        data,
+        datetime.min.time()
     )
 
-    tem_concessao = operacao["tem_concessao"]
-    tem_cessao = operacao["tem_cessao"]
 
-    # Ação 1: operação com eventos no período
+# ============================================================
+# CONVERSÃO DA LINHA MONTADA PARA JSON
+# ============================================================
+
+def converter_linha_para_json(linha, operacao):
+
+    acao = int(linha["acao"])
+
     resultado = {
-        "acao": 1,
-        "ipoc": ipoc
+        "acao": acao,
+        "ipoc": converter_identificador(
+            linha["ipoc"]
+        )
     }
 
-    # --------------------------------------------------------
-    # CONCESSÃO
-    # --------------------------------------------------------
-
-    if tem_concessao:
-
-        valor_concessao = converter_valor(
-            dados.get("SOLICITADO")
-        )
-
-        if valor_concessao is None:
-            raise ValueError("Valor da concessão não informado.")
-
-        resultado["concessoes"] = [
-            {
-                "acao": 1,
-                "data": data_iso(
-                    operacao["data_solicitacao"]
-                ),
-                "valor": valor_concessao
-            }
-        ]
-
-    # --------------------------------------------------------
-    # CESSÃO
-    # --------------------------------------------------------
-
-    if tem_cessao:
-
-        cessionario = identificar_cessionario(dados)
-
-        valor_cessao = converter_valor(
-            dados.get("VLR_CESSAO")
-        )
-
-        if not cessionario:
-            raise ValueError("Cessionário não identificado.")
-
-        if valor_cessao is None:
-            raise ValueError("Valor da cessão não informado.")
-
-        resultado["cessoes"] = [
-            {
-                "acao": 1,
-                "data": data_iso(
-                    operacao["data_cessao"]
-                ),
-                "cdCessionario": cessionario,
-                "valor": valor_cessao
-            }
-        ]
+    # Ação 2 envia somente ação e IPOC
+    if acao == 2:
+        return resultado
 
     # --------------------------------------------------------
     # SALDO DEVEDOR
     # --------------------------------------------------------
 
-    if tem_cessao:
-        saldo = 0
-        data_saldo = operacao["data_cessao"]
+    resultado.update({
+        "saldoDevedor": converter_valor(
+            linha["saldoDevedor"]
+        ),
 
-    elif tem_concessao:
-        saldo = converter_valor(
-            dados.get("SOLICITADO")
-        )
-        data_saldo = operacao["data_solicitacao"]
+        "dataSaldoDevedor": data_iso(
+            operacao["data_cessao"]
+            if operacao["tem_cessao"]
+            else linha["dataSaldoDevedor"]
+        ),
 
-    else:
-        saldo = 0
-        data_saldo = data_relatorio
+        "atraso": linha["atraso"]
+    })
 
-    resultado["saldoDevedor"] = saldo
-    resultado["dataSaldoDevedor"] = data_iso(data_saldo)
-    resultado["atraso"] = "N"
+    # --------------------------------------------------------
+    # CONCESSÕES
+    # --------------------------------------------------------
+
+    if linha.get("acaoConcessao") not in (None, ""):
+
+        resultado["concessoes"] = [{
+            "acao": int(linha["acaoConcessao"]),
+
+            "data": data_iso(
+                linha["dataConcessao"]
+            ),
+
+            "valor": converter_valor(
+                linha["valorConcessao"]
+            )
+        }]
+
+    # --------------------------------------------------------
+    # CESSÕES
+    # --------------------------------------------------------
+
+    if linha.get("acaoCessao") not in (None, ""):
+
+        resultado["cessoes"] = [{
+            "acao": int(linha["acaoCessao"]),
+
+            "data": data_iso(
+                linha["dataCessao"]
+            ),
+
+            "cdCessionario": converter_identificador(
+                linha["cdCessionario"]
+            ),
+
+            "valor": converter_valor(
+                linha["valorCessao"]
+            )
+        }]
 
     return resultado
 
 
 # ============================================================
-# GERAÇÃO DO JSON
+# GERAÇÃO UNIFICADA JSON + EXCEL
 # ============================================================
 
-def gerar_json_3044(
+def gerar_relatorios_3044(
     operacoes,
     data_relatorio,
     data_hora_remessa=None,
@@ -200,26 +255,53 @@ def gerar_json_3044(
     if data_hora_remessa is None:
         data_hora_remessa = datetime.now()
 
-    resultado = {
+    dados_json = {
         "cnpjIF": cnpj_if,
+
         "dataHoraRemessa": data_hora_remessa.strftime(
             "%Y-%m-%d %H:%M:%S"
         ),
+
         "envia3050": "N",
+
         "operacoes": []
     }
 
+    linhas_excel = []
     erros = []
 
     for operacao in operacoes:
 
         try:
-            linha = montar_operacao_json(
+
+            # -----------------------------------------------
+            # MONTA A OPERAÇÃO UMA ÚNICA VEZ
+            # -----------------------------------------------
+
+            linha = montar_operacao_3044(
                 operacao,
-                data_relatorio
+                data_relatorio,
+                cnpj_if
             )
 
-            resultado["operacoes"].append(linha)
+            # -----------------------------------------------
+            # GERA A LINHA DO EXCEL
+            # -----------------------------------------------
+
+            linhas_excel.append(linha)
+
+            # -----------------------------------------------
+            # GERA O REGISTRO JSON A PARTIR DA MESMA LINHA
+            # -----------------------------------------------
+
+            operacao_json = converter_linha_para_json(
+                linha,
+                operacao
+            )
+
+            dados_json["operacoes"].append(
+                operacao_json
+            )
 
         except Exception as erro:
 
@@ -228,49 +310,61 @@ def gerar_json_3044(
                 "erro": str(erro)
             })
 
-    return resultado, erros
+    return dados_json, linhas_excel, erros
 
 
 # ============================================================
-# GERAÇÃO DO CSV
+# FUNÇÕES ANTIGAS - COMPATIBILIDADE
 # ============================================================
 
-def gerar_csv_3044(
+def montar_operacao_json(operacao, data_relatorio):
+
+    linha = montar_operacao_3044(
+        operacao,
+        data_relatorio
+    )
+
+    return converter_linha_para_json(
+        linha,
+        operacao
+    )
+
+
+def gerar_json_3044(
+    operacoes,
+    data_relatorio,
+    data_hora_remessa=None,
+    cnpj_if=CNPJ_IF
+):
+
+    dados_json, _, erros = gerar_relatorios_3044(
+        operacoes,
+        data_relatorio,
+        data_hora_remessa,
+        cnpj_if
+    )
+
+    return dados_json, erros
+
+
+def gerar_linhas_excel_3044(
     operacoes,
     data_relatorio
 ):
 
-    linhas = []
-    erros = []
-
-    from app.services.montador_3044 import montar_operacao_3044
-
-    for operacao in operacoes:
-
-        try:
-
-            linha = montar_operacao_3044(
-                operacao,
-                data_relatorio
-            )
-
-            linhas.append(linha)
-
-        except Exception as erro:
-
-            erros.append({
-                "operacao_id": operacao.get("operacao_id"),
-                "erro": str(erro)
-            })
+    _, linhas, erros = gerar_relatorios_3044(
+        operacoes,
+        data_relatorio
+    )
 
     return linhas, erros
 
 
 # ============================================================
-# EXPORTAÇÃO DOS ARQUIVOS
+# EXPORTAÇÃO EXCEL XLSX OTIMIZADA
 # ============================================================
 
-def exportar_csv_3044(linhas, caminho):
+def exportar_excel_3044(linhas, caminho):
 
     caminho = Path(caminho)
 
@@ -279,24 +373,164 @@ def exportar_csv_3044(linhas, caminho):
         exist_ok=True
     )
 
-    with open(
-        caminho,
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as arquivo:
+    # Workbook otimizado para gravação sequencial
+    workbook = Workbook(write_only=True)
 
-        escritor = csv.DictWriter(
-            arquivo,
-            fieldnames=COLUNAS_3044,
-            delimiter=";"
+    planilha = workbook.create_sheet(
+        title="Conferencia 3044"
+    )
+
+    planilha.freeze_panes = "A2"
+    planilha.sheet_view.showGridLines = False
+
+    # --------------------------------------------------------
+    # LARGURAS FIXAS - SEM PERCORRER AS CÉLULAS NOVAMENTE
+    # --------------------------------------------------------
+
+    for indice, coluna in enumerate(COLUNAS_3044, start=1):
+
+        planilha.column_dimensions[
+            get_column_letter(indice)
+        ].width = LARGURAS_COLUNAS.get(
+            coluna,
+            15
         )
 
-        escritor.writeheader()
-        escritor.writerows(linhas)
+    # --------------------------------------------------------
+    # ESTILOS
+    # --------------------------------------------------------
+
+    preenchimento_cabecalho = PatternFill(
+        fill_type="solid",
+        fgColor="1F4E78"
+    )
+
+    fonte_cabecalho = Font(
+        name="Arial",
+        size=10,
+        bold=True,
+        color="FFFFFF"
+    )
+
+    alinhamento_cabecalho = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
+
+    # --------------------------------------------------------
+    # CABEÇALHO
+    # --------------------------------------------------------
+
+    cabecalho = []
+
+    for coluna in COLUNAS_3044:
+
+        celula = WriteOnlyCell(
+            planilha,
+            value=coluna
+        )
+
+        celula.fill = preenchimento_cabecalho
+        celula.font = fonte_cabecalho
+        celula.alignment = alinhamento_cabecalho
+
+        cabecalho.append(celula)
+
+    planilha.append(cabecalho)
+
+    # --------------------------------------------------------
+    # DADOS
+    # --------------------------------------------------------
+
+    for linha in linhas:
+
+        valores = []
+
+        for coluna in COLUNAS_3044:
+
+            valor = linha.get(coluna, "")
+            nome_coluna = coluna.lower()
+
+            # IDENTIFICADORES
+            if nome_coluna in IDENTIFICADORES:
+
+                valor = converter_identificador(valor)
+
+            # DATAS
+            elif nome_coluna in CAMPOS_DATA:
+
+                valor = converter_data_excel(valor)
+
+            # VALORES MONETÁRIOS
+            elif nome_coluna in CAMPOS_MONETARIOS:
+
+                valor = converter_valor(valor)
+
+            # CAMPOS INTEIROS
+            elif nome_coluna in CAMPOS_INTEIROS:
+
+                valor = (
+                    int(valor)
+                    if valor not in (None, "")
+                    else None
+                )
+
+            elif valor is None:
+
+                valor = ""
+
+            celula = WriteOnlyCell(
+                planilha,
+                value=valor
+            )
+
+            # Formatação dos identificadores
+            if nome_coluna in IDENTIFICADORES:
+
+                celula.data_type = "s"
+                celula.number_format = "@"
+
+            # Formatação das datas
+            elif nome_coluna in CAMPOS_DATA:
+
+                celula.number_format = "DD/MM/YYYY"
+
+            # Formatação monetária
+            elif nome_coluna in CAMPOS_MONETARIOS:
+
+                celula.number_format = '#,##0.00'
+
+            valores.append(celula)
+
+        # Grava a linha sequencialmente
+        planilha.append(valores)
+
+    # --------------------------------------------------------
+    # FILTRO
+    # --------------------------------------------------------
+
+    ultima_coluna = get_column_letter(
+        len(COLUNAS_3044)
+    )
+
+    ultima_linha = len(linhas) + 1
+
+    planilha.auto_filter.ref = (
+        f"A1:{ultima_coluna}{ultima_linha}"
+    )
+
+    # --------------------------------------------------------
+    # SALVAMENTO
+    # --------------------------------------------------------
+
+    workbook.save(caminho)
 
     return caminho
 
+
+# ============================================================
+# EXPORTAÇÃO JSON
+# ============================================================
 
 def exportar_json_3044(dados, caminho):
 
@@ -317,7 +551,8 @@ def exportar_json_3044(dados, caminho):
             dados,
             arquivo,
             ensure_ascii=False,
-            indent=4
+            indent=4,
+            allow_nan=False
         )
 
     return caminho

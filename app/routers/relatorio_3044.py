@@ -1,6 +1,4 @@
 
-import json
-import tempfile
 import zipfile
 
 from pathlib import Path
@@ -16,9 +14,9 @@ from app.services.relatorio_3044 import buscar_operacoes_3044
 
 from app.services.gerador_3044 import (
     gerar_json_3044,
-    gerar_csv_3044,
+    gerar_linhas_excel_3044,
     exportar_json_3044,
-    exportar_csv_3044
+    exportar_excel_3044
 )
 
 
@@ -54,6 +52,7 @@ def gerar_relatorio_3044(
 ):
 
     if data_inicio > data_fim:
+
         raise HTTPException(
             status_code=400,
             detail="A data inicial não pode ser posterior à data final."
@@ -83,10 +82,10 @@ def gerar_relatorio_3044(
         )
 
         # ----------------------------------------------------
-        # GERAÇÃO CSV
+        # GERAÇÃO DAS LINHAS EXCEL
         # ----------------------------------------------------
 
-        linhas_csv, erros_csv = gerar_csv_3044(
+        linhas_excel, erros_excel = gerar_linhas_excel_3044(
             operacoes,
             data_relatorio
         )
@@ -100,15 +99,19 @@ def gerar_relatorio_3044(
         )
 
         nome_json = f"CADOC_3044_{identificador}.json"
-        nome_csv = f"CADOC_3044_{identificador}.csv"
+
+        nome_excel = f"CADOC_3044_{identificador}.xlsx"
+
         nome_zip = f"CADOC_3044_{identificador}.zip"
 
         caminho_json = EXPORT_DIR / nome_json
-        caminho_csv = EXPORT_DIR / nome_csv
+
+        caminho_excel = EXPORT_DIR / nome_excel
+
         caminho_zip = EXPORT_DIR / nome_zip
 
         # ----------------------------------------------------
-        # EXPORTAÇÃO
+        # EXPORTAÇÃO JSON
         # ----------------------------------------------------
 
         exportar_json_3044(
@@ -116,13 +119,17 @@ def gerar_relatorio_3044(
             caminho_json
         )
 
-        exportar_csv_3044(
-            linhas_csv,
-            caminho_csv
+        # ----------------------------------------------------
+        # EXPORTAÇÃO EXCEL
+        # ----------------------------------------------------
+
+        exportar_excel_3044(
+            linhas_excel,
+            caminho_excel
         )
 
         # ----------------------------------------------------
-        # COMPACTAÇÃO
+        # COMPACTAÇÃO ZIP
         # ----------------------------------------------------
 
         with zipfile.ZipFile(
@@ -137,8 +144,8 @@ def gerar_relatorio_3044(
             )
 
             arquivo_zip.write(
-                caminho_csv,
-                arcname=nome_csv
+                caminho_excel,
+                arcname=nome_excel
             )
 
         # ----------------------------------------------------
@@ -146,21 +153,34 @@ def gerar_relatorio_3044(
         # ----------------------------------------------------
 
         return {
+
             "sucesso": True,
-            "mensagem": "Relatório CADOC 3044 gerado.",
+
+            "mensagem": "Relatório CADOC 3044 gerado com sucesso.",
+
             "periodo": {
                 "inicio": data_inicio.isoformat(),
                 "fim": data_fim.isoformat()
             },
+
             "total_encontradas": len(operacoes),
+
             "total_json": len(dados_json["operacoes"]),
-            "total_csv": len(linhas_csv),
+
+            "total_excel": len(linhas_excel),
+
             "erros_json": erros_json,
-            "erros_csv": erros_csv,
+
+            "erros_excel": erros_excel,
+
             "arquivo_json": nome_json,
-            "arquivo_csv": nome_csv,
+
+            "arquivo_excel": nome_excel,
+
             "arquivo_zip": nome_zip,
+
             "download": f"/relatorio-3044/download/{nome_zip}"
+
         }
 
     except HTTPException:
@@ -182,6 +202,7 @@ def gerar_relatorio_3044(
 def download_relatorio_3044(nome_arquivo: str):
 
     if Path(nome_arquivo).name != nome_arquivo:
+
         raise HTTPException(
             status_code=400,
             detail="Nome de arquivo inválido."
@@ -190,6 +211,7 @@ def download_relatorio_3044(nome_arquivo: str):
     caminho = EXPORT_DIR / nome_arquivo
 
     if not caminho.exists() or not caminho.is_file():
+
         raise HTTPException(
             status_code=404,
             detail="Arquivo não encontrado."

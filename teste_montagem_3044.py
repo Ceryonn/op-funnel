@@ -2,7 +2,7 @@ from datetime import date
 
 from app.database import SessionHistorico
 from app.services.relatorio_3044 import buscar_operacoes_3044
-from app.services.montagem_3044 import montar_linhas_3044
+from app.services.montador_3044 import montar_linhas_3044
 
 db = SessionHistorico()
 

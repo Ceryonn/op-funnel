@@ -116,6 +116,13 @@ def texto(valor):
     if valor is None:
         return ""
 
+    # Evita notação científica em valores numéricos
+    if isinstance(valor, (float, Decimal)):
+        numero = Decimal(str(valor))
+
+        if numero.is_finite():
+            return format(numero, "f").strip()
+
     return str(valor).strip()
 
 
@@ -130,6 +137,7 @@ def normalizar_documento(valor):
         return documento[:8]
 
     return documento.zfill(11)
+
 
 
 def normalizar_cnpj(valor):
@@ -393,7 +401,7 @@ def montar_operacao_3044(
     linha = {
         "CPF/CNPJ Raiz": documento,
         "Contrato": contrato,
-        "Mod": modalidade,
+        "Mod": str(modalidade).zfill(4),
         "Tp_p": tipo_pessoa,
         "acao": 1,
         "ipoc": ipoc,
@@ -489,6 +497,7 @@ def montar_operacao_3044(
 
         linha["valorCessao"] = valor_cessao
 
+        
     return linha
 
 
