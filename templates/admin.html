@@ -1,0 +1,348 @@
+
+{% extends "base.html" %}
+
+{% block title %}Administração | OP-Funnel{% endblock %}
+
+{% block body_class %}home-page admin-page{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/admin.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <div class="brand-icon">OP</div>
+
+            <div class="brand-info">
+                <span class="brand-name">OP-Funnel</span>
+                <span class="brand-description">Operational Platform</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section">
+                <span class="nav-section-title">OPERACIONAL</span>
+
+                <a href="/home" class="nav-item">
+                    <span class="nav-icon">⌂</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="/titulos" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    <span>Títulos</span>
+                </a>
+
+                <a href="/cessoes" class="nav-item">
+                    <span class="nav-icon">▧</span>
+                    <span>Cessões</span>
+                </a>
+
+                <a href="/iof" class="nav-item">
+                    <span class="nav-icon">◈</span>
+                    <span>IOF</span>
+                </a>
+
+                <a href="/input" class="nav-item">
+                    <span class="nav-icon">⇧</span>
+                    <span>Input</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">RELATÓRIOS</span>
+
+                <a href="/fechamento" class="nav-item">
+                    <span class="nav-icon">▦</span>
+                    <span>Fechamento</span>
+                </a>
+
+                <a href="/consolidado" class="nav-item">
+                    <span class="nav-icon">▥</span>
+                    <span>Consolidado</span>
+                </a>
+
+                <a href="/cancelamentos-page" class="nav-item">
+                    <span class="nav-icon">✕</span>
+                    <span>Cancelamentos</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">BACEN</span>
+
+                <a href="/cadoc-44" class="nav-item">
+                    <span class="nav-icon">↻</span>
+                    <span>3044</span>
+                </a>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-section-title">SISTEMA</span>
+
+                <a href="/configuracoes" class="nav-item">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configurações</span>
+                </a>
+
+                <a href="/admin" class="nav-item active">
+                    <span class="nav-icon">♙</span>
+                    <span>Administração</span>
+                </a>
+
+                <a href="/logs" class="nav-item">
+                    <span class="nav-icon">≡</span>
+                    <span>Logs</span>
+                </a>
+            </div>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-avatar">
+                {{ usuario.nome[:1]|upper }}
+            </div>
+
+            <div class="user-info">
+                <span class="user-name">{{ usuario.nome }}</span>
+                <span class="user-role">{{ usuario.nivel }}</span>
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>OP-Funnel</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>Administração</strong>
+            </div>
+        </header>
+
+        <section class="page-content admin-content"
+                 id="adminPanel"
+                 data-current-user-id="{{ usuario.id }}">
+
+            <div class="admin-heading">
+
+                <div>
+                    <span class="welcome-label">GERENCIAMENTO DO SISTEMA</span>
+                    <h1>Administração</h1>
+
+                    <p>
+                        Gerencie usuários, permissões e sessões
+                        de acesso ao OP-Funnel.
+                    </p>
+                </div>
+
+                <button class="admin-refresh-button"
+                        id="btnAtualizarAdmin">
+                    ↻ Atualizar dados
+                </button>
+
+            </div>
+
+            <div id="adminMensagem"
+                 class="admin-message"
+                 hidden>
+            </div>
+
+            <!-- INDICADORES -->
+
+            <div class="admin-stats">
+
+                <article class="admin-stat-card">
+                    <div class="admin-stat-icon blue">♙</div>
+                    <div>
+                        <span>Total de usuários</span>
+                        <strong id="statUsuarios">0</strong>
+                    </div>
+                </article>
+
+                <article class="admin-stat-card">
+                    <div class="admin-stat-icon green">●</div>
+                    <div>
+                        <span>Online</span>
+                        <strong id="statOnline">0</strong>
+                    </div>
+                </article>
+
+                <article class="admin-stat-card">
+                    <div class="admin-stat-icon gray">○</div>
+                    <div>
+                        <span>Offline</span>
+                        <strong id="statOffline">0</strong>
+                    </div>
+                </article>
+
+                <article class="admin-stat-card">
+                    <div class="admin-stat-icon purple">✓</div>
+                    <div>
+                        <span>Ativos</span>
+                        <strong id="statAtivos">0</strong>
+                    </div>
+                </article>
+
+                <article class="admin-stat-card">
+                    <div class="admin-stat-icon red">⊘</div>
+                    <div>
+                        <span>Inativos</span>
+                        <strong id="statInativos">0</strong>
+                    </div>
+                </article>
+
+            </div>
+
+            <!-- DISTRIBUIÇÃO DE PERMISSÕES -->
+
+            <div class="admin-role-summary">
+
+                <div>
+                    <span>Administradores</span>
+                    <strong id="statAdministradores">0</strong>
+                </div>
+
+                <div>
+                    <span>Operadores</span>
+                    <strong id="statOperadores">0</strong>
+                </div>
+
+                <div>
+                    <span>Visualizadores</span>
+                    <strong id="statVisualizadores">0</strong>
+                </div>
+
+            </div>
+
+            <!-- TABELA DE USUÁRIOS -->
+
+            <section class="admin-users-card">
+
+                <div class="admin-card-heading">
+
+                    <div>
+                        <h2>Usuários cadastrados</h2>
+                        <p>Controle de acesso e acompanhamento de atividades.</p>
+                    </div>
+
+                    <span class="admin-user-count"
+                          id="totalUsuariosTabela">
+                        0 usuários
+                    </span>
+
+                </div>
+
+                <div class="admin-filters">
+
+                    <div class="admin-search">
+                        <span>⌕</span>
+                        <input type="search"
+                               id="filtroBuscaAdmin"
+                               placeholder="Buscar por nome ou e-mail...">
+                    </div>
+
+                    <select id="filtroNivelAdmin">
+                        <option value="">Todos os níveis</option>
+                        <option value="administrador">Administrador</option>
+                        <option value="operador">Operador</option>
+                        <option value="visualizador">Visualizador</option>
+                    </select>
+
+                    <select id="filtroStatusAdmin">
+                        <option value="">Todos os status</option>
+                        <option value="online">Online</option>
+                        <option value="offline">Offline</option>
+                        <option value="inativo">Inativo</option>
+                        <option value="pendente">Cadastro pendente</option>
+                    </select>
+
+                </div>
+
+                <div class="admin-table-wrapper">
+
+                    <table class="admin-table">
+
+                        <thead>
+                            <tr>
+                                <th>USUÁRIO</th>
+                                <th>NÍVEL DE ACESSO</th>
+                                <th>STATUS</th>
+                                <th>ÚLTIMA ATIVIDADE</th>
+                                <th>2FA</th>
+                                <th>AÇÕES</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="listaUsuariosAdmin">
+
+                            <tr>
+                                <td colspan="6" class="admin-empty">
+                                    Carregando usuários...
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="admin-table-footer">
+                    <span id="resultadoFiltroAdmin">
+                        Carregando...
+                    </span>
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- MODAL DE DETALHES -->
+
+<div class="admin-modal-overlay"
+     id="modalUsuarioAdmin"
+     hidden>
+
+    <div class="admin-modal">
+
+        <div class="admin-modal-header">
+
+            <div>
+                <span class="welcome-label">ADMINISTRAÇÃO</span>
+                <h2 id="modalUsuarioTitulo">Detalhes do usuário</h2>
+            </div>
+
+            <button type="button"
+                    class="admin-modal-close"
+                    id="fecharModalAdmin">
+                ×
+            </button>
+
+        </div>
+
+        <div id="modalUsuarioConteudo"
+             class="admin-modal-content">
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}

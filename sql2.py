@@ -1,4 +1,4 @@
-'''
+
 import sqlite3
 
 conn = sqlite3.connect("database/historico_cessoes 1.db")
@@ -21,7 +21,6 @@ for row in cursor.fetchall():
 
 conn.close()
 
-'''
 
 '''
 import sqlite3
@@ -51,9 +50,9 @@ for registro in cursor.fetchall():
 
 conn.close()
 
-'''
-'''
+''' 
 
+'''
 import sqlite3
 from pathlib import Path
 
@@ -65,7 +64,7 @@ cursor = conn.cursor()
 cursor.execute("""
     SELECT *
     FROM operacoes
-    LIMIT 2
+    WHERE operacao_id = "45251"
 """)
 
 registros = cursor.fetchall()
@@ -76,5 +75,6 @@ for i, registro in enumerate(registros, start=1):
     print(registro)
 
 conn.close()
+
 
 '''

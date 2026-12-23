@@ -5,9 +5,11 @@ from datetime import datetime, date
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.database import SessionHistorico
+
 
 def converter_data(valor):
-    """Converte datas do banco ou do JSON para date."""
+    """Converte datas do banco ou JSON para date."""
 
     if not valor:
         return None
@@ -36,16 +38,10 @@ def buscar_operacoes_3044(
     data_fim: date
 ):
     """
-    Busca operações não canceladas que possuam
-    concessão ou cessão dentro do período.
+    Busca operações no banco histórico de cessões.
 
-    Concessão:
-        DATA_DA_SOLICITACAO dentro do período.
-
-    Cessão:
-        data_cessao dentro do período.
-
-    Os eventos são independentes.
+    A sessão db é mantida na assinatura por compatibilidade
+    com o router existente.
     """
 
     if data_inicio > data_fim:
@@ -73,58 +69,55 @@ def buscar_operacoes_3044(
         WHERE COALESCE(cancelado, 0) = 0
     """)
 
-    resultados = db.execute(query).mappings().all()
-
     operacoes = []
 
-    for registro in resultados:
+    with SessionHistorico() as db_historico:
 
-        try:
-            dados = registro["dados"]
+        resultados = db_historico.execute(query).mappings().all()
 
-            if isinstance(dados, str):
-                dados = json.loads(dados)
+        for registro in resultados:
 
-            if not isinstance(dados, dict):
+            try:
+                dados = registro["dados"]
+
+                if isinstance(dados, str):
+                    dados = json.loads(dados)
+
+                if not isinstance(dados, dict):
+                    continue
+
+                data_solicitacao = converter_data(
+                    dados.get("DATA_DA_SOLICITACAO")
+                )
+
+                data_cessao = converter_data(
+                    registro["data_cessao"]
+                )
+
+                tem_concessao = (
+                    data_solicitacao is not None
+                    and data_inicio <= data_solicitacao <= data_fim
+                )
+
+                tem_cessao = (
+                    data_cessao is not None
+                    and data_inicio <= data_cessao <= data_fim
+                )
+
+                if not tem_concessao and not tem_cessao:
+                    continue
+
+                operacao = dict(registro)
+
+                operacao["dados"] = dados
+                operacao["data_solicitacao"] = data_solicitacao
+                operacao["data_cessao"] = data_cessao
+                operacao["tem_concessao"] = tem_concessao
+                operacao["tem_cessao"] = tem_cessao
+
+                operacoes.append(operacao)
+
+            except (ValueError, TypeError, json.JSONDecodeError):
                 continue
-
-            data_solicitacao = converter_data(
-                dados.get("DATA_DA_SOLICITACAO")
-            )
-
-            data_cessao = converter_data(
-                registro["data_cessao"]
-            )
-
-            # Identificação independente dos eventos
-
-            tem_concessao = (
-                data_solicitacao is not None
-                and data_inicio <= data_solicitacao <= data_fim
-            )
-
-            tem_cessao = (
-                data_cessao is not None
-                and data_inicio <= data_cessao <= data_fim
-            )
-
-            # Não possui nenhum evento no período
-            if not tem_concessao and not tem_cessao:
-                continue
-
-            operacao = dict(registro)
-
-            operacao["dados"] = dados
-            operacao["data_solicitacao"] = data_solicitacao
-
-            # Controle dos eventos para as próximas etapas
-            operacao["data_cessao"] = data_cessao
-            operacao["tem_concessao"] = tem_concessao
-            operacao["tem_cessao"] = tem_cessao
-
-            operacoes.append(operacao)
-
-        except (ValueError, TypeError, json.JSONDecodeError):
-            continue
 
     return operacoes

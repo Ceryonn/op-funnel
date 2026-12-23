@@ -1,7 +1,7 @@
 '''
 import sqlite3
 
-conn = sqlite3.connect("database/historico_cessoes 1.db")
+conn = sqlite3.connect("database/op_funnel.db")
 
 try:
     cursor = conn.cursor()
@@ -411,7 +411,7 @@ finally:
     conn.close()
 
 '''
-
+'''
 
 
 import sqlite3
@@ -455,4 +455,27 @@ for i, registro in enumerate(registros, start=1):
 
 conn.close()
 
+'''
 
+
+import sqlite3
+
+conn = sqlite3.connect("database/op_funnel.db")
+
+try:
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        ALTER TABLE lotes_3044
+        ADD COLUMN serie VARCHAR(50)
+    """)
+
+    conn.commit()
+
+    print("Coluna 'serie' adicionada com sucesso à tabela lotes_3044!")
+
+except sqlite3.Error as e:
+    print(f"Erro ao alterar tabela: {e}")
+
+finally:
+    conn.close()

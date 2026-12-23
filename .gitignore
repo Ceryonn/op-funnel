@@ -85,3 +85,8 @@ Thumbs.db
 *.tmp
 *.bak
 *.old
+
+# ================
+# Export do relatório
+# ================
+exports/

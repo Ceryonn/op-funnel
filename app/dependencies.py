@@ -9,7 +9,7 @@ from app.models import User, UserSession
 from app.security import hash_token
 
 
-SESSION_TIMEOUT = timedelta(minutes=30)
+SESSION_TIMEOUT = timedelta(hours=4)
 
 
 def get_current_user(

@@ -9,14 +9,15 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.database import engine, Base, get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_admin
 from app.models import User
 
 # Importar models antes de criar as tabelas
 from app import models
+from app.modelos import relatorio_3044
 
 # Routers
-from app.routers import auth, titulos, importacao, cessoes, iof, cancelamentos, relatorio_3044
+from app.routers import auth, titulos, importacao, cessoes, iof, cancelamentos, relatorio_3044, admin
 from app.services.historico import criar_tabela_historico
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -71,7 +72,7 @@ app.include_router(cessoes.router)
 app.include_router(iof.router)
 app.include_router(cancelamentos.router)
 app.include_router(relatorio_3044.router)
-
+app.include_router(admin.router)
 
 # =========================================
 # LOGIN
@@ -288,17 +289,20 @@ async def homepage(request: Request):
 
 
 @app.get("/admin")
-async def homepage(request: Request):
-
+def admin_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin)
+):
     return templates.TemplateResponse(
         request=request,
-        name="yup.html",
+        name="admin.html",
         context={
-            "titulo": "Entrar",
-            "versao": "1.0.0"
+            "titulo": "Administração",
+            "versao": "1.0.0",
+            "usuario": current_user
         }
     )
-
 
 @app.get("/logs")
 async def homepage(request: Request):

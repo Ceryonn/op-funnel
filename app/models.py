@@ -124,3 +124,227 @@ class UserSetupToken(Base):
         DateTime(timezone=True),
         nullable=False
     )
+
+
+
+class HistoricoLote3044(Base):
+    __tablename__ = "historico_lotes_3044"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    # Identificação do período
+    data_inicio = Column(
+        DateTime,
+        nullable=False,
+        index=True
+    )
+
+    data_fim = Column(
+        DateTime,
+        nullable=False,
+        index=True
+    )
+
+    # Identificação de quem gerou
+    usuario_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    usuario_nome = Column(
+        String,
+        nullable=False
+    )
+
+    # Controle de geração
+    gerado = Column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    gerado_em = Column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    # Controle de envio ao BACEN
+    enviado = Column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
+    enviado_em = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    protocolo_bacen = Column(
+        String,
+        nullable=True
+    )
+
+    # Arquivos gerados
+    arquivo_json = Column(
+        String,
+        nullable=True
+    )
+
+    arquivo_excel = Column(
+        String,
+        nullable=True
+    )
+
+    arquivo_zip = Column(
+        String,
+        nullable=True
+    )
+
+    # Quantidade de operações
+    total_operacoes = Column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    # Auditoria
+    criado_em = Column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    usuario = relationship(
+        "User"
+    )
+
+
+
+
+class ControleEventos3044(Base):
+    __tablename__ = "controle_eventos_3044"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    # Identificação da operação no banco histórico
+    chave_operacao = Column(
+        String,
+        nullable=False,
+        index=True
+    )
+
+    # Tipo de evento: concessao ou cessao
+    tipo_evento = Column(
+        String,
+        nullable=False
+    )
+
+    # Lote responsável pelo envio
+    lote_id = Column(
+        Integer,
+        ForeignKey("historico_lotes_3044.id"),
+        nullable=False,
+        index=True
+    )
+
+    # Protocolo retornado pelo BACEN
+    protocolo_bacen = Column(
+        String,
+        nullable=False
+    )
+
+    # Auditoria do envio
+    usuario_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    usuario_nome = Column(
+        String,
+        nullable=False
+    )
+
+    enviado_em = Column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    lote = relationship(
+        "HistoricoLote3044"
+    )
+
+    usuario = relationship(
+        "User"
+    )
+
+    __table_args__ = (
+        __import__("sqlalchemy").UniqueConstraint(
+            "chave_operacao",
+            "tipo_evento",
+            name="uq_evento_3044_operacao_tipo"
+        ),
+    )
+
+
+
+
+class ItensLote3044(Base):
+    __tablename__ = "itens_lote_3044"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    lote_id = Column(
+        Integer,
+        ForeignKey("historico_lotes_3044.id"),
+        nullable=False,
+        index=True
+    )
+
+    chave_operacao = Column(
+        String,
+        nullable=False,
+        index=True
+    )
+
+    tipo_evento = Column(
+        String,
+        nullable=False
+    )
+
+    data_evento = Column(
+        DateTime,
+        nullable=False
+    )
+
+    valor_evento = Column(
+        String,
+        nullable=True
+    )
+
+    lote = relationship(
+        "HistoricoLote3044"
+    )
+
+    __table_args__ = (
+        __import__("sqlalchemy").UniqueConstraint(
+            "lote_id",
+            "chave_operacao",
+            "tipo_evento",
+            name="uq_item_lote_3044"
+        ),
+    )

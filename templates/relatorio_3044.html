@@ -1,11 +1,10 @@
+
 {% extends "base.html" %}
 
 {% block title %}CADOC 3044 | OP-Funnel{% endblock %}
-
 {% block body_class %}home-page relatorio-3044-page{% endblock %}
 
 {% block styles %}
-
 <link rel="stylesheet" href="/static/css/home.css">
 <link rel="stylesheet" href="/static/css/relatorio_3044.css">
 {% endblock %}
@@ -14,12 +13,10 @@
 
 <div class="app-layout">
 
-<!-- SIDEBAR -->
 <aside class="sidebar">
 
     <div class="sidebar-header">
         <div class="brand-icon">OP</div>
-
         <div class="brand-info">
             <span class="brand-name">OP-Funnel</span>
             <span class="brand-description">Operational Platform</span>
@@ -30,82 +27,34 @@
 
         <div class="nav-section">
             <span class="nav-section-title">OPERACIONAL</span>
-
-            <a href="/titulos" class="nav-item">
-                <span class="nav-icon">▤</span>
-                <span>Títulos</span>
-            </a>
-
-            <a href="/cessoes" class="nav-item">
-                <span class="nav-icon">▧</span>
-                <span>Cessões</span>
-            </a>
-
-            <a href="/iof" class="nav-item">
-                <span class="nav-icon">◈</span>
-                <span>IOF</span>
-            </a>
-
-            <a href="/input" class="nav-item">
-                <span class="nav-icon">⇧</span>
-                <span>Input</span>
-            </a>
+            <a href="/titulos" class="nav-item"><span class="nav-icon">▤</span><span>Títulos</span></a>
+            <a href="/cessoes" class="nav-item"><span class="nav-icon">▧</span><span>Cessões</span></a>
+            <a href="/iof" class="nav-item"><span class="nav-icon">◈</span><span>IOF</span></a>
+            <a href="/input" class="nav-item"><span class="nav-icon">⇧</span><span>Input</span></a>
         </div>
 
         <div class="nav-section">
             <span class="nav-section-title">RELATÓRIOS</span>
-
-            <a href="/fechamento" class="nav-item">
-                <span class="nav-icon">▦</span>
-                <span>Fechamento</span>
-            </a>
-
-            <a href="/consolidado" class="nav-item">
-                <span class="nav-icon">▥</span>
-                <span>Consolidado</span>
-            </a>
+            <a href="/fechamento" class="nav-item"><span class="nav-icon">▦</span><span>Fechamento</span></a>
+            <a href="/consolidado" class="nav-item"><span class="nav-icon">▥</span><span>Consolidado</span></a>
         </div>
 
         <div class="nav-section">
             <span class="nav-section-title">TÍTULOS</span>
-
-            <a href="/cancelamentos-page" class="nav-item">
-                <span class="nav-icon">✕</span>
-                <span>Cancelamentos</span>
-            </a>
+            <a href="/cancelamentos-page" class="nav-item"><span class="nav-icon">✕</span><span>Cancelamentos</span></a>
         </div>
 
         <div class="nav-section">
             <span class="nav-section-title">BACEN</span>
-
-            <a href="/cadoc-44" class="nav-item active">
-                <span class="nav-icon">↻</span>
-                <span>3044</span>
-            </a>
-
-            <a href="/cadoc-40" class="nav-item">
-                <span class="nav-icon">▤</span>
-                <span>3040</span>
-            </a>
+            <a href="/cadoc-44" class="nav-item active"><span class="nav-icon">↻</span><span>3044</span></a>
+            <a href="/cadoc-40" class="nav-item"><span class="nav-icon">▤</span><span>3040</span></a>
         </div>
 
         <div class="nav-section">
             <span class="nav-section-title">SISTEMA</span>
-
-            <a href="/configuracoes" class="nav-item">
-                <span class="nav-icon">⚙</span>
-                <span>Configurações</span>
-            </a>
-
-            <a href="/admin" class="nav-item">
-                <span class="nav-icon">♙</span>
-                <span>Admin</span>
-            </a>
-
-            <a href="/logs" class="nav-item">
-                <span class="nav-icon">≡</span>
-                <span>Logs</span>
-            </a>
+            <a href="/configuracoes" class="nav-item"><span class="nav-icon">⚙</span><span>Configurações</span></a>
+            <a href="/admin" class="nav-item"><span class="nav-icon">♙</span><span>Admin</span></a>
+            <a href="/logs" class="nav-item"><span class="nav-icon">≡</span><span>Logs</span></a>
         </div>
 
     </nav>
@@ -114,12 +63,10 @@
         <div class="user-avatar">
             {{ usuario.nome[:1]|upper if usuario and usuario.nome else 'U' }}
         </div>
-
         <div class="user-info">
             <span class="user-name">
                 {{ usuario.nome if usuario and usuario.nome else 'Usuário' }}
             </span>
-
             <span class="user-role">
                 {{ usuario.nivel if usuario and usuario.nivel else 'Operacional' }}
             </span>
@@ -128,7 +75,6 @@
 
 </aside>
 
-<!-- CONTEÚDO PRINCIPAL -->
 <main class="main-content">
 
     <header class="topbar">
@@ -145,28 +91,22 @@
 
         <div class="welcome-section">
             <span class="welcome-label">RELATÓRIOS BACEN</span>
-
             <h1>CADOC 3044</h1>
-
             <p>
-                Gere a remessa de operações de crédito,
-                contemplando eventos de concessão e cessão
-                conforme o período informado.
+                Gere, acompanhe e controle as remessas de operações
+                de crédito enviadas ao Banco Central.
             </p>
         </div>
 
-        <!-- CONFIGURAÇÃO DO RELATÓRIO -->
+        <!-- GERAÇÃO -->
+
         <section class="report-card">
 
             <div class="report-card-header">
                 <div>
-                    <h2>Parâmetros da remessa</h2>
-                    <p>
-                        Informe o período de referência para geração
-                        do relatório.
-                    </p>
+                    <h2>Nova remessa</h2>
+                    <p>Informe o período de referência para geração.</p>
                 </div>
-
                 <span class="report-tag">BACEN 3044</span>
             </div>
 
@@ -175,10 +115,7 @@
                 <div class="form-grid">
 
                     <div class="form-group">
-                        <label for="dataInicio">
-                            Data inicial
-                        </label>
-
+                        <label for="dataInicio">Data inicial</label>
                         <input
                             type="date"
                             id="dataInicio"
@@ -188,10 +125,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="dataFim">
-                            Data final
-                        </label>
-
+                        <label for="dataFim">Data final</label>
                         <input
                             type="date"
                             id="dataFim"
@@ -204,11 +138,9 @@
 
                 <div class="report-info">
                     <span class="info-icon">ⓘ</span>
-
                     <p>
-                        O sistema identificará independentemente
-                        as concessões (entradas) e cessões (saídas)
-                        ocorridas dentro do período selecionado.
+                        O sistema verificará os eventos já registrados
+                        em lotes anteriores antes de permitir uma nova geração.
                     </p>
                 </div>
 
@@ -227,7 +159,48 @@
 
         </section>
 
-        <!-- RESULTADO -->
+        <!-- AVISO DE SOBREPOSIÇÃO -->
+
+        <section
+            class="report-card"
+            id="sobreposicao3044"
+            hidden
+        >
+
+            <div class="report-card-header">
+                <div>
+                    <h2>Período com histórico existente</h2>
+                    <p>
+                        Foram encontrados lotes que contemplam
+                        parte ou todo o período solicitado.
+                    </p>
+                </div>
+            </div>
+
+            <div id="listaSobreposicoes3044"></div>
+
+            <div class="report-actions">
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    id="btnCancelarSobreposicao"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-primary"
+                    id="btnConfirmarRegeracao3044"
+                >
+                    Continuar com nova geração
+                </button>
+            </div>
+
+        </section>
+
+        <!-- RESULTADO DA GERAÇÃO -->
+
         <section
             class="report-card report-result"
             id="resultado3044"
@@ -237,47 +210,33 @@
             <div class="report-card-header">
                 <div>
                     <h2>Resultado da geração</h2>
-                    <p id="periodoResultado">
-                        Remessa processada.
-                    </p>
+                    <p id="periodoResultado"></p>
                 </div>
 
                 <span class="report-status" id="statusResultado">
-                    Concluído
+                    Gerado
                 </span>
             </div>
 
             <div class="result-summary">
 
                 <div class="result-item">
-                    <span class="result-label">
-                        Operações
-                    </span>
-
+                    <span class="result-label">Operações</span>
                     <strong id="totalOperacoes">0</strong>
                 </div>
 
                 <div class="result-item">
-                    <span class="result-label">
-                        Concessões
-                    </span>
-
+                    <span class="result-label">Concessões</span>
                     <strong id="totalConcessoes">0</strong>
                 </div>
 
                 <div class="result-item">
-                    <span class="result-label">
-                        Cessões
-                    </span>
-
+                    <span class="result-label">Cessões</span>
                     <strong id="totalCessoes">0</strong>
                 </div>
 
                 <div class="result-item">
-                    <span class="result-label">
-                        Erros
-                    </span>
-
+                    <span class="result-label">Erros</span>
                     <strong id="totalErros">0</strong>
                 </div>
 
@@ -296,30 +255,19 @@
 
                 <button
                     type="button"
-                    class="btn-secondary"
-                    id="baixarCsv3044"
-                >
-                    ↓ Exportar CSV
-                </button>
-
-                <button
-                    type="button"
                     class="btn-primary"
-                    id="baixarJson3044"
+                    id="baixarZip3044"
                 >
-                    ↓ Exportar JSON
+                    ↓ Baixar pacote ZIP
                 </button>
 
             </div>
 
         </section>
 
-        <!-- MENSAGEM DE PROCESSAMENTO -->
-        <div
-            class="report-loading"
-            id="loading3044"
-            hidden
-        >
+        <!-- PROCESSAMENTO -->
+
+        <div class="report-loading" id="loading3044" hidden>
             <span class="loading-spinner"></span>
             <span>Processando operações...</span>
         </div>
@@ -331,10 +279,207 @@
             hidden
         ></div>
 
+        <!-- HISTÓRICO DE LOTES -->
+
+        <section class="report-card history-card">
+
+            <div class="report-card-header">
+
+                <div>
+                    <h2>Histórico de lotes</h2>
+                    <p>
+                        Consulte todas as remessas geradas e acompanhe
+                        o envio ao Banco Central.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    id="btnAtualizarHistorico3044"
+                >
+                    ↻ Atualizar
+                </button>
+
+            </div>
+
+            <!-- INDICADORES -->
+
+            <div class="result-summary history-summary">
+
+                <div class="result-item">
+                    <span class="result-label">Total de lotes</span>
+                    <strong id="historicoTotalLotes">0</strong>
+                </div>
+
+                <div class="result-item">
+                    <span class="result-label">Aguardando envio</span>
+                    <strong id="historicoPendentes">0</strong>
+                </div>
+
+                <div class="result-item">
+                    <span class="result-label">Enviados</span>
+                    <strong id="historicoEnviados">0</strong>
+                </div>
+
+            </div>
+
+            <!-- FILTROS -->
+
+            <div class="history-filters">
+
+                <div class="form-group">
+                    <label for="filtroStatus3044">Status</label>
+
+                    <select id="filtroStatus3044">
+                        <option value="">Todos</option>
+                        <option value="PENDENTE">Aguardando envio</option>
+                        <option value="ENVIADO">Enviado</option>
+                        <option value="SUBSTITUIDO">Substituído</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filtroUsuario3044">Usuário</label>
+                    <input
+                        type="text"
+                        id="filtroUsuario3044"
+                        placeholder="Buscar usuário..."
+                    >
+                </div>
+
+            </div>
+
+            <!-- TABELA -->
+
+            <div class="history-table-wrapper">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>Lote</th>
+                            <th>Período</th>
+                            <th>Responsável</th>
+                            <th>Gerado em</th>
+                            <th>Geração</th>
+                            <th>Envio BACEN</th>
+                            <th>Protocolo</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tabelaHistorico3044">
+
+                        <tr>
+                            <td colspan="8" class="history-empty">
+                                Carregando histórico...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div
+                class="history-empty-message"
+                id="historicoVazio3044"
+                hidden
+            >
+                Nenhum lote encontrado.
+            </div>
+
+        </section>
+
     </section>
 
 </main>
 
+</div>
+
+<!-- MODAL DE DETALHES DO LOTE -->
+
+<div
+    class="modal-overlay"
+    id="modalLote3044"
+    hidden
+>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <div>
+                <span class="welcome-label">CADOC 3044</span>
+                <h2 id="modalLoteTitulo">Detalhes do lote</h2>
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                id="fecharModalLote3044"
+            >
+                ×
+            </button>
+        </div>
+
+        <div id="detalhesLote3044">
+
+            <p>Carregando informações do lote...</p>
+
+        </div>
+
+        <div class="modal-divider"></div>
+
+        <!-- CONFIRMAÇÃO DE ENVIO -->
+
+        <div id="areaConfirmarEnvio3044">
+
+            <h3>Confirmar envio ao BACEN</h3>
+
+            <p>
+                Após enviar o arquivo ao Banco Central,
+                informe o protocolo recebido para registrar
+                a conclusão desta etapa.
+            </p>
+
+            <form id="formConfirmarEnvio3044">
+
+                <input
+                    type="hidden"
+                    id="loteIdEnvio3044"
+                >
+
+                <div class="form-group">
+                    <label for="protocoloBacen3044">
+                        Protocolo BACEN
+                    </label>
+
+                    <input
+                        type="text"
+                        id="protocoloBacen3044"
+                        placeholder="Informe o protocolo recebido"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="report-actions">
+                    <button
+                        type="submit"
+                        class="btn-primary"
+                        id="btnConfirmarEnvio3044"
+                    >
+                        Confirmar envio
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
 
 </div>
 
@@ -343,7 +488,6 @@
 {% block scripts %}
 
 <script src="/static/js/home.js"></script>
-
 <script src="/static/js/relatorio_3044.js"></script>
 
 {% endblock %}
