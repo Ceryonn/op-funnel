@@ -5,7 +5,8 @@ from sqlalchemy import (
     String,
     Boolean,
     DateTime,
-    ForeignKey
+    ForeignKey,
+    Text
 )
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
@@ -348,3 +349,61 @@ class ItensLote3044(Base):
             name="uq_item_lote_3044"
         ),
     )
+
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # Identificação do usuário
+    usuario_id = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=True,
+        index=True
+    )
+
+    usuario_nome = Column(String, nullable=True)
+    usuario_nivel = Column(String, nullable=True)
+
+    # Identificação do evento
+    modulo = Column(String, nullable=False, index=True)
+    acao = Column(String, nullable=False, index=True)
+    descricao = Column(Text, nullable=False)
+
+    # Resultado da operação
+    resultado = Column(
+        String,
+        default="sucesso",
+        nullable=False,
+        index=True
+    )
+
+    # Informações complementares em JSON
+    detalhes = Column(Text, nullable=True)
+
+    # Origem da requisição
+    ip = Column(String, nullable=True)
+    metodo = Column(String, nullable=True)
+    endpoint = Column(String, nullable=True)
+    user_agent = Column(Text, nullable=True)
+
+    # Identificação da sessão
+    sessao_id = Column(
+        Integer,
+        ForeignKey("user_sessions.id"),
+        nullable=True
+    )
+
+    # Data do evento
+    criado_em = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        index=True
+    )
+
+    usuario = relationship("User")
+    sessao = relationship("UserSession")

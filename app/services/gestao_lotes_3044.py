@@ -8,7 +8,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from app.models.relatorio_3044 import (
+from app.modelos.relatorio_3044 import (
     Lote3044,
     Lote3044Operacao,
     Evento3044
@@ -37,12 +37,27 @@ def converter_data(valor):
     raise ValueError("Data inválida.")
 
 
+
 def decimal_seguro(valor):
 
     if valor in (None, ""):
         return None
 
-    return Decimal(str(valor)).quantize(
+    if isinstance(valor, Decimal):
+        return valor.quantize(Decimal("0.01"))
+
+    if isinstance(valor, (int, float)):
+        return Decimal(str(valor)).quantize(
+            Decimal("0.01")
+        )
+
+    valor = str(valor).strip()
+
+    # Formato brasileiro: 9.172,34
+    if "," in valor:
+        valor = valor.replace(".", "").replace(",", ".")
+
+    return Decimal(valor).quantize(
         Decimal("0.01")
     )
 

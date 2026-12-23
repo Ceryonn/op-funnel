@@ -1,9 +1,9 @@
 
 import json
+import logging
 
 from datetime import date, datetime, timezone
 from typing import Optional
-
 
 from fastapi import (
     APIRouter,
@@ -11,12 +11,14 @@ from fastapi import (
     File,
     Form,
     HTTPException,
-    UploadFile
+    UploadFile,
+    Request
 )
 
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.database import engine_historico
+from app.database import engine_historico, get_db
 
 from app.dependencies import (
     get_current_user,
@@ -35,11 +37,52 @@ from app.services.importador import (
     importar_registros
 )
 
+from app.services.logs import registrar_logs
+
 
 router = APIRouter(
     prefix="/importacao",
     tags=["Importação"]
 )
+
+logger = logging.getLogger(__name__)
+
+
+# =========================================
+# AUXILIAR DE AUDITORIA
+# =========================================
+
+def auditar(
+    db,
+    request,
+    usuario,
+    acao,
+    descricao,
+    resultado="sucesso",
+    detalhes=None
+):
+
+    try:
+
+        registrar_logs(
+            db=db,
+            request=request,
+            usuario=usuario,
+            modulo="Importação",
+            acao=acao,
+            descricao=descricao,
+            resultado=resultado,
+            detalhes=detalhes
+        )
+
+    except Exception:
+
+        # Uma falha na auditoria não deve transformar
+        # uma importação concluída em erro para o usuário.
+
+        logger.exception(
+            "Falha ao registrar auditoria de importação."
+        )
 
 
 # =========================================
@@ -48,7 +91,9 @@ router = APIRouter(
 
 @router.get("/operacoes")
 def listar_operacoes(
-    current_user: User = Depends(get_current_user)
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db_audit: Session = Depends(get_db)
 ):
 
     sql = text("""
@@ -72,6 +117,17 @@ def listar_operacoes(
             for linha in resultado
         ]
 
+    auditar(
+        db=db_audit,
+        request=request,
+        usuario=current_user,
+        acao="consulta_operacoes",
+        descricao="Consultou as operações disponíveis para importação.",
+        detalhes={
+            "total_empresas": len(empresas)
+        }
+    )
+
     return {
         "total": len(empresas),
         "operacoes": empresas
@@ -82,18 +138,21 @@ def listar_operacoes(
 # IMPORTAR PLANILHA
 # =========================================
 
-
 @router.post("/upload")
 def upload_planilha(
+    request: Request,
+
     empresa: Optional[str] = Form(None),
     cessao: Optional[str] = Form(None),
     data_cessao: Optional[date] = Form(None),
     arquivo: UploadFile = File(...),
 
-    current_user: User = Depends(require_operator)
+    current_user: User = Depends(require_operator),
+    db_audit: Session = Depends(get_db)
 ):
 
     if not arquivo.filename:
+
         raise HTTPException(
             status_code=400,
             detail="Selecione uma planilha."
@@ -109,6 +168,7 @@ def upload_planilha(
         if layout in ("novo", "legado"):
 
             if not empresa or not cessao or not data_cessao:
+
                 raise ValueError(
                     "Informe empresa, cessão e data da cessão."
                 )
@@ -121,7 +181,6 @@ def upload_planilha(
             arquivo_origem=arquivo.filename
         )
 
-
         resultado = importar_registros(
             registros=registros,
             usuario_id=current_user.id,
@@ -133,9 +192,43 @@ def upload_planilha(
             avisos=df.attrs.get("avisos", [])
         )
 
+        auditar(
+            db=db_audit,
+            request=request,
+            usuario=current_user,
+            acao="importacao",
+            descricao=f"Importou a planilha {arquivo.filename}.",
+            resultado="sucesso",
+            detalhes={
+                "arquivo": arquivo.filename,
+                "empresa": empresa,
+                "cessao": cessao,
+                "data_cessao": (
+                    data_cessao.isoformat()
+                    if data_cessao else None
+                ),
+                "layout": layout,
+                "total_registros": len(registros),
+                "resultado_importacao": resultado
+            }
+        )
+
         return resultado
 
     except ValueError as exc:
+
+        auditar(
+            db=db_audit,
+            request=request,
+            usuario=current_user,
+            acao="importacao",
+            descricao="Falha na validação da planilha.",
+            resultado="falha",
+            detalhes={
+                "arquivo": arquivo.filename,
+                "erro": str(exc)
+            }
+        )
 
         raise HTTPException(
             status_code=400,
@@ -144,14 +237,29 @@ def upload_planilha(
 
     except Exception as exc:
 
+        auditar(
+            db=db_audit,
+            request=request,
+            usuario=current_user,
+            acao="importacao",
+            descricao="Erro durante o processamento da planilha.",
+            resultado="falha",
+            detalhes={
+                "arquivo": arquivo.filename,
+                "tipo_erro": type(exc).__name__
+            }
+        )
+
+        logger.exception("Erro durante importação.")
+
         raise HTTPException(
             status_code=500,
             detail=f"Erro durante a importação: {str(exc)}"
         )
 
     finally:
-        arquivo.file.close()
 
+        arquivo.file.close()
 
 
 # =========================================
@@ -160,7 +268,10 @@ def upload_planilha(
 
 @router.get("/historico")
 def listar_historico(
-    current_user: User = Depends(require_operator)
+    request: Request,
+
+    current_user: User = Depends(require_operator),
+    db_audit: Session = Depends(get_db)
 ):
 
     sql = text("""
@@ -194,6 +305,17 @@ def listar_historico(
             for linha in resultado
         ]
 
+    auditar(
+        db=db_audit,
+        request=request,
+        usuario=current_user,
+        acao="consulta_historico",
+        descricao="Consultou o histórico de importações.",
+        detalhes={
+            "total_registros": len(historico)
+        }
+    )
+
     return {
         "total": len(historico),
         "historico": historico
@@ -207,7 +329,10 @@ def listar_historico(
 @router.get("/historico/{importacao_id}")
 def detalhes_importacao(
     importacao_id: int,
-    current_user: User = Depends(require_operator)
+    request: Request,
+
+    current_user: User = Depends(require_operator),
+    db_audit: Session = Depends(get_db)
 ):
 
     sql = text("""
@@ -224,6 +349,18 @@ def detalhes_importacao(
         ).mappings().first()
 
     if not resultado:
+
+        auditar(
+            db=db_audit,
+            request=request,
+            usuario=current_user,
+            acao="consulta_detalhes",
+            descricao="Tentou consultar uma importação inexistente.",
+            resultado="falha",
+            detalhes={
+                "importacao_id": importacao_id
+            }
+        )
 
         raise HTTPException(
             status_code=404,
@@ -242,6 +379,19 @@ def detalhes_importacao(
 
         dados["erros"] = []
 
+    auditar(
+        db=db_audit,
+        request=request,
+        usuario=current_user,
+        acao="consulta_detalhes",
+        descricao=f"Consultou os detalhes da importação #{importacao_id}.",
+        detalhes={
+            "importacao_id": importacao_id,
+            "status": dados.get("status"),
+            "arquivo": dados.get("arquivo_origem")
+        }
+    )
+
     return dados
 
 
@@ -252,85 +402,122 @@ def detalhes_importacao(
 @router.post("/historico/{importacao_id}/cancelar")
 def cancelar_importacao(
     importacao_id: int,
-    current_user: User = Depends(require_operator)
+    request: Request,
+
+    current_user: User = Depends(require_operator),
+    db_audit: Session = Depends(get_db)
 ):
 
     agora = datetime.now(timezone.utc).isoformat()
 
-    with engine_historico.begin() as conn:
+    try:
 
-        # 1. Busca o histórico
+        with engine_historico.begin() as conn:
 
-        historico = conn.execute(
-            text("""
-                SELECT *
-                FROM historico_importacoes
-                WHERE id = :id
-            """),
-            {
-                "id": importacao_id
-            }
-        ).mappings().first()
+            # 1. Busca o histórico
 
-        if not historico:
+            historico = conn.execute(
+                text("""
+                    SELECT *
+                    FROM historico_importacoes
+                    WHERE id = :id
+                """),
+                {
+                    "id": importacao_id
+                }
+            ).mappings().first()
 
-            raise HTTPException(
-                status_code=404,
-                detail="Importação não encontrada."
+            if not historico:
+
+                raise HTTPException(
+                    status_code=404,
+                    detail="Importação não encontrada."
+                )
+
+            # 2. Verifica o responsável pela importação
+
+            if historico["usuario_id"] != current_user.id:
+
+                raise HTTPException(
+                    status_code=403,
+                    detail="Você só pode cancelar importações realizadas por você."
+                )
+
+            # 3. Verifica o status
+
+            if historico["status"] != "concluida":
+
+                raise HTTPException(
+                    status_code=409,
+                    detail="Esta importação não pode ser cancelada. "
+                           "Verifique o status atual."
+                )
+
+            # 4. Exclui somente os registros deste lote
+
+            resultado = conn.execute(
+                text("""
+                    DELETE FROM operacoes
+                    WHERE importacao_id = :id
+                """),
+                {
+                    "id": importacao_id
+                }
             )
 
-        # 2. Verifica o responsável pela importação
+            registros_excluidos = resultado.rowcount
 
-        if historico["usuario_id"] != current_user.id:
+            # 5. Atualiza o histórico sem apagá-lo
 
-            raise HTTPException(
-                status_code=403,
-                detail="Você só pode cancelar importações realizadas por você."
+            conn.execute(
+                text("""
+                    UPDATE historico_importacoes
+                    SET
+                        status = 'cancelado pelo usuário',
+                        cancelado_por_id = :usuario_id,
+                        cancelado_por_nome = :usuario_nome,
+                        cancelado_em = :cancelado_em
+                    WHERE id = :id
+                """),
+                {
+                    "id": importacao_id,
+                    "usuario_id": current_user.id,
+                    "usuario_nome": current_user.nome,
+                    "cancelado_em": agora
+                }
             )
 
-        # 3. Verifica o status
+    except HTTPException as exc:
 
-        if historico["status"] != "concluida":
-
-            raise HTTPException(
-                status_code=409,
-                detail="Esta importação não pode ser cancelada. "
-                       "Verifique o status atual."
-            )
-
-        # 4. Exclui somente os registros deste lote
-
-        resultado = conn.execute(
-            text("""
-                DELETE FROM operacoes
-                WHERE importacao_id = :id
-            """),
-            {
-                "id": importacao_id
+        auditar(
+            db=db_audit,
+            request=request,
+            usuario=current_user,
+            acao="cancelamento_importacao",
+            descricao="Tentativa de cancelamento de importação não concluída.",
+            resultado="falha",
+            detalhes={
+                "importacao_id": importacao_id,
+                "status_http": exc.status_code,
+                "motivo": exc.detail
             }
         )
 
-        registros_excluidos = resultado.rowcount
+        raise
 
-        # 5. Atualiza o histórico sem apagá-lo
-
-        conn.execute(
-            text("""
-                UPDATE historico_importacoes
-                SET
-                    status = 'cancelado pelo usuário',
-                    cancelado_por_id = :usuario_id,
-                    cancelado_por_nome = :usuario_nome,
-                    cancelado_em = :cancelado_em
-                WHERE id = :id
-            """),
-            {
-                "id": importacao_id,
-                "usuario_id": current_user.id,
-                "usuario_nome": current_user.nome,
-                "cancelado_em": agora
-            }
-        )
+    auditar(
+        db=db_audit,
+        request=request,
+        usuario=current_user,
+        acao="cancelamento_importacao",
+        descricao=f"Cancelou a importação #{importacao_id}.",
+        resultado="sucesso",
+        detalhes={
+            "importacao_id": importacao_id,
+            "registros_excluidos": registros_excluidos,
+            "status": "cancelado pelo usuário"
+        }
+    )
 
     return {
         "sucesso": True,
